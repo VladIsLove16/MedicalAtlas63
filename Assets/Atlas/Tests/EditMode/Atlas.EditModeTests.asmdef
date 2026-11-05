@@ -1,0 +1,8 @@
+{
+  "name": "Atlas.EditModeTests",
+  "rootNamespace": "Atlas.Tests",
+  "references": ["Atlas.Core"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "autoReferenced": false
+}

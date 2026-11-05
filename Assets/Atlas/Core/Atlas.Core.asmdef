@@ -1,0 +1,5 @@
+{
+  "name": "Atlas.Core",
+  "rootNamespace": "Atlas.Core",
+  "noEngineReferences": true
+}
