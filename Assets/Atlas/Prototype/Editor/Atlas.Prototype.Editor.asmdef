@@ -1,0 +1,7 @@
+{
+  "name": "Atlas.Prototype.Editor",
+  "rootNamespace": "Atlas.Prototype.Editor",
+  "references": ["Atlas.Prototype", "Atlas.Stand", "Atlas.Core", "Unity.InputSystem", "UnityEngine.UI"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="31" result="Passed" total="31" passed="31" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0,125367">
+  <test-suite type="TestSuite" id="1000" name="MedicalAtlas63" fullname="MedicalAtlas63" runstate="Runnable" testcasecount="31" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.125367" total="31" passed="31" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1035" name="Atlas.EditModeTests.dll" fullname="D:/Projects/Unity/MedicalAtlas63/Library/ScriptAssemblies/Atlas.EditModeTests.dll" runstate="Runnable" testcasecount="31" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.113803" total="31" passed="31" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="30672" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1036" name="Atlas" fullname="Atlas" runstate="Runnable" testcasecount="31" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.112466" total="31" passed="31" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1037" name="Tests" fullname="Atlas.Tests" runstate="Runnable" testcasecount="31" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.111551" total="31" passed="31" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1001" name="AtlasCoreSliceTests" fullname="Atlas.Tests.AtlasCoreSliceTests" classname="Atlas.Tests.AtlasCoreSliceTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.061363" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1002" name="DemoCatalogContainsExactlyTwoClearlySyntheticStructures" fullname="Atlas.Tests.AtlasCoreSliceTests.DemoCatalogContainsExactlyTwoClearlySyntheticStructures" methodname="DemoCatalogContainsExactlyTwoClearlySyntheticStructures" classname="Atlas.Tests.AtlasCoreSliceTests" runstate="Runnable" seed="1192530124" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.031100" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1003" name="DemoSessionsHaveIndependentVisibilityAndSelection" fullname="Atlas.Tests.AtlasCoreSliceTests.DemoSessionsHaveIndependentVisibilityAndSelection" methodname="DemoSessionsHaveIndependentVisibilityAndSelection" classname="Atlas.Tests.AtlasCoreSliceTests" runstate="Runnable" seed="1469739240" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.002162" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1004" name="ExplicitVisibilityUpdateIsIdempotent" fullname="Atlas.Tests.AtlasCoreSliceTests.ExplicitVisibilityUpdateIsIdempotent" methodname="ExplicitVisibilityUpdateIsIdempotent" classname="Atlas.Tests.AtlasCoreSliceTests" runstate="Runnable" seed="1854133710" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.000780" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1008" name="ExternalVisibilityUpdateNotifiesCardButton" fullname="Atlas.Tests.AtlasCoreSliceTests.ExternalVisibilityUpdateNotifiesCardButton" methodname="ExternalVisibilityUpdateNotifiesCardButton" classname="Atlas.Tests.AtlasCoreSliceTests" runstate="Runnable" seed="1194335537" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.001964" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1009" name="ResetRestoresAllVisibilityAfterIndependentChanges" fullname="Atlas.Tests.AtlasCoreSliceTests.ResetRestoresAllVisibilityAfterIndependentChanges" methodname="ResetRestoresAllVisibilityAfterIndependentChanges" classname="Atlas.Tests.AtlasCoreSliceTests" runstate="Runnable" seed="353532900" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.000496" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1006" name="SceneSelectionAndListCommandShareOneSession" fullname="Atlas.Tests.AtlasCoreSliceTests.SceneSelectionAndListCommandShareOneSession" methodname="SceneSelectionAndListCommandShareOneSession" classname="Atlas.Tests.AtlasCoreSliceTests" runstate="Runnable" seed="231993884" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.000484" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1007" name="SelectedObjectCanBeHiddenAndRestoredByTheSameCommand" fullname="Atlas.Tests.AtlasCoreSliceTests.SelectedObjectCanBeHiddenAndRestoredByTheSameCommand" methodname="SelectedObjectCanBeHiddenAndRestoredByTheSameCommand" classname="Atlas.Tests.AtlasCoreSliceTests" runstate="Runnable" seed="1477520126" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.000710" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1005" name="UnknownVisibilityIdDoesNotModifyStateOrPublishAnEvent" fullname="Atlas.Tests.AtlasCoreSliceTests.UnknownVisibilityIdDoesNotModifyStateOrPublishAnEvent" methodname="UnknownVisibilityIdDoesNotModifyStateOrPublishAnEvent" classname="Atlas.Tests.AtlasCoreSliceTests" runstate="Runnable" seed="188280357" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.000481" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1010" name="AtlasSessionTests" fullname="Atlas.Tests.AtlasSessionTests" classname="Atlas.Tests.AtlasSessionTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.012801" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1016" name="CommandsCannotHideAnObjectUntilOneIsSelected" fullname="Atlas.Tests.AtlasSessionTests.CommandsCannotHideAnObjectUntilOneIsSelected" methodname="CommandsCannotHideAnObjectUntilOneIsSelected" classname="Atlas.Tests.AtlasSessionTests" runstate="Runnable" seed="813470360" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.000672" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1018" name="DisposingTheViewModelDetachesItAndDisablesItsCommands" fullname="Atlas.Tests.AtlasSessionTests.DisposingTheViewModelDetachesItAndDisablesItsCommands" methodname="DisposingTheViewModelDetachesItAndDisablesItsCommands" classname="Atlas.Tests.AtlasSessionTests" runstate="Runnable" seed="826998229" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.000453" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1011" name="DuplicateIdsAreRejectedBeforeTheSessionStarts" fullname="Atlas.Tests.AtlasSessionTests.DuplicateIdsAreRejectedBeforeTheSessionStarts" methodname="DuplicateIdsAreRejectedBeforeTheSessionStarts" classname="Atlas.Tests.AtlasSessionTests" runstate="Runnable" seed="7595191" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.004142" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1017" name="ExternalSelectionNotifiesTheViewModel" fullname="Atlas.Tests.AtlasSessionTests.ExternalSelectionNotifiesTheViewModel" methodname="ExternalSelectionNotifiesTheViewModel" classname="Atlas.Tests.AtlasSessionTests" runstate="Runnable" seed="1135225734" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.000803" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1012" name="InvalidSelectionPreservesTheCurrentSelection" fullname="Atlas.Tests.AtlasSessionTests.InvalidSelectionPreservesTheCurrentSelection" methodname="InvalidSelectionPreservesTheCurrentSelection" classname="Atlas.Tests.AtlasSessionTests" runstate="Runnable" seed="558305288" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.000504" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1014" name="ResetRestoresVisibilityAndClearsSelection" fullname="Atlas.Tests.AtlasSessionTests.ResetRestoresVisibilityAndClearsSelection" methodname="ResetRestoresVisibilityAndClearsSelection" classname="Atlas.Tests.AtlasSessionTests" runstate="Runnable" seed="1177444978" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.000477" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1015" name="SelectingTheSameItemDoesNotTriggerRedundantUpdates" fullname="Atlas.Tests.AtlasSessionTests.SelectingTheSameItemDoesNotTriggerRedundantUpdates" methodname="SelectingTheSameItemDoesNotTriggerRedundantUpdates" classname="Atlas.Tests.AtlasSessionTests" runstate="Runnable" seed="2038539139" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.000551" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1013" name="VisibilityIsStoredPerStructureWhenSelectionChanges" fullname="Atlas.Tests.AtlasSessionTests.VisibilityIsStoredPerStructureWhenSelectionChanges" methodname="VisibilityIsStoredPerStructureWhenSelectionChanges" classname="Atlas.Tests.AtlasSessionTests" runstate="Runnable" seed="911873853" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.000345" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1019" name="AtlasWorkspaceTests" fullname="Atlas.Tests.AtlasWorkspaceTests" classname="Atlas.Tests.AtlasWorkspaceTests" runstate="Runnable" testcasecount="15" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.034221" total="15" passed="15" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1020" name="CatalogIsNotEmptyAndHasStableUniqueIds" fullname="Atlas.Tests.AtlasWorkspaceTests.CatalogIsNotEmptyAndHasStableUniqueIds" methodname="CatalogIsNotEmptyAndHasStableUniqueIds" classname="Atlas.Tests.AtlasWorkspaceTests" runstate="Runnable" seed="471468588" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.002698" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1026" name="ChangingSelectionDuringIsolationShowsNewSelection" fullname="Atlas.Tests.AtlasWorkspaceTests.ChangingSelectionDuringIsolationShowsNewSelection" methodname="ChangingSelectionDuringIsolationShowsNewSelection" classname="Atlas.Tests.AtlasWorkspaceTests" runstate="Runnable" seed="10573774" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.003785" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1032" name="CsvExportsAnonymousResultsWithInvariantDecimals" fullname="Atlas.Tests.AtlasWorkspaceTests.CsvExportsAnonymousResultsWithInvariantDecimals" methodname="CsvExportsAnonymousResultsWithInvariantDecimals" classname="Atlas.Tests.AtlasWorkspaceTests" runstate="Runnable" seed="1800228356" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.006811" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1033" name="CsvHeaderExistsBeforeAnyAnswer" fullname="Atlas.Tests.AtlasWorkspaceTests.CsvHeaderExistsBeforeAnyAnswer" methodname="CsvHeaderExistsBeforeAnyAnswer" classname="Atlas.Tests.AtlasWorkspaceTests" runstate="Runnable" seed="2035084016" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.000767" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1023" name="FavoritesFilterOnlyShowsSavedEntries" fullname="Atlas.Tests.AtlasWorkspaceTests.FavoritesFilterOnlyShowsSavedEntries" methodname="FavoritesFilterOnlyShowsSavedEntries" classname="Atlas.Tests.AtlasWorkspaceTests" runstate="Runnable" seed="1794766990" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.001301" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1024" name="FavoritesImportIgnoresRemovedUnknownStructure" fullname="Atlas.Tests.AtlasWorkspaceTests.FavoritesImportIgnoresRemovedUnknownStructure" methodname="FavoritesImportIgnoresRemovedUnknownStructure" classname="Atlas.Tests.AtlasWorkspaceTests" runstate="Runnable" seed="517914820" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.001125" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1022" name="GroupCycleTraversesAllGroupsAndBackToAll" fullname="Atlas.Tests.AtlasWorkspaceTests.GroupCycleTraversesAllGroupsAndBackToAll" methodname="GroupCycleTraversesAllGroupsAndBackToAll" classname="Atlas.Tests.AtlasWorkspaceTests" runstate="Runnable" seed="31081081" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.001351" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1025" name="IsolationRestoresIndividualVisibilityStates" fullname="Atlas.Tests.AtlasWorkspaceTests.IsolationRestoresIndividualVisibilityStates" methodname="IsolationRestoresIndividualVisibilityStates" classname="Atlas.Tests.AtlasWorkspaceTests" runstate="Runnable" seed="1658226210" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.000997" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1030" name="QuizCompletesWithResultsAfterEightAnswers" fullname="Atlas.Tests.AtlasWorkspaceTests.QuizCompletesWithResultsAfterEightAnswers" methodname="QuizCompletesWithResultsAfterEightAnswers" classname="Atlas.Tests.AtlasWorkspaceTests" runstate="Runnable" seed="835170969" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.001556" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1028" name="QuizHasDeterministicOrderAndCannotDoubleAnswer" fullname="Atlas.Tests.AtlasWorkspaceTests.QuizHasDeterministicOrderAndCannotDoubleAnswer" methodname="QuizHasDeterministicOrderAndCannotDoubleAnswer" classname="Atlas.Tests.AtlasWorkspaceTests" runstate="Runnable" seed="926079473" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.001699" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1029" name="QuizRejectsUnknownAnswerAndPrematureNext" fullname="Atlas.Tests.AtlasWorkspaceTests.QuizRejectsUnknownAnswerAndPrematureNext" methodname="QuizRejectsUnknownAnswerAndPrematureNext" classname="Atlas.Tests.AtlasWorkspaceTests" runstate="Runnable" seed="1130422335" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.000436" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1034" name="ResetViewDoesNotEraseFavorites" fullname="Atlas.Tests.AtlasWorkspaceTests.ResetViewDoesNotEraseFavorites" methodname="ResetViewDoesNotEraseFavorites" classname="Atlas.Tests.AtlasWorkspaceTests" runstate="Runnable" seed="1604929709" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.000569" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1021" name="SearchMatchesNameKeywordsGroupAndDescription" fullname="Atlas.Tests.AtlasWorkspaceTests.SearchMatchesNameKeywordsGroupAndDescription" methodname="SearchMatchesNameKeywordsGroupAndDescription" classname="Atlas.Tests.AtlasWorkspaceTests" runstate="Runnable" seed="368808158" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.001236" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1027" name="ShowAllExitsIsolationAndMakesEveryItemVisible" fullname="Atlas.Tests.AtlasWorkspaceTests.ShowAllExitsIsolationAndMakesEveryItemVisible" methodname="ShowAllExitsIsolationAndMakesEveryItemVisible" classname="Atlas.Tests.AtlasWorkspaceTests" runstate="Runnable" seed="1672151668" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.000580" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1031" name="StartingQuizUnhidesEverythingAndPreservesFavorites" fullname="Atlas.Tests.AtlasWorkspaceTests.StartingQuizUnhidesEverythingAndPreservesFavorites" methodname="StartingQuizUnhidesEverythingAndPreservesFavorites" classname="Atlas.Tests.AtlasWorkspaceTests" runstate="Runnable" seed="1243398709" result="Passed" start-time="2026-11-05 21:25:37Z" end-time="2026-11-05 21:25:37Z" duration="0.001923" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Saving results to: C:/Users/vladp/AppData/LocalLow/DefaultCompany/MedicalAtlas63\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

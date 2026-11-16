@@ -1,0 +1,5 @@
+{
+  "name": "Atlas.Prototype",
+  "rootNamespace": "Atlas.Prototype",
+  "references": ["Atlas.Core", "Atlas.Stand", "Unity.InputSystem", "UnityEngine.UI"]
+}
