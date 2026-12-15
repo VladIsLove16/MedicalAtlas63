@@ -1,4 +1,6 @@
 # Optional v1.1 HTTP smoke; Unity must be in Play Mode on a trusted LAN.
+# Intentionally exercises an eager unauthorized POST with a complete body:
+# a clean 401 JSON response is required (never a connection reset).
 [CmdletBinding()]
 param([Parameter(Mandatory = $true)][string]$ServerIPv4, [int]$Port = 8080)
 $ErrorActionPreference = 'Stop'
@@ -17,10 +19,16 @@ function Expect-Error([string]$path, [string]$method, [int]$expected,
     try {
         $null = Invoke-WebRequest @request
         throw "Expected HTTP $expected from $method $path, got success."
-    } catch [System.Net.WebException] {
-        $r = $_.Exception.Response
-        if ($null -eq $r -or [int]$r.StatusCode -ne $expected) {
-            throw "Expected HTTP $expected from $method $path, got a different error."
+    } catch {
+        # PowerShell 5 emits WebException; PowerShell 7 uses a different HTTP
+        # exception. A TCP reset must NOT be mistaken for an expected HTTP 401.
+        $response = $_.Exception.Response
+        if ($null -eq $response) {
+            throw "No HTTP response for $method $path (possible TCP reset): $($_.Exception.GetType().Name)"
+        }
+        $actual = [int]$response.StatusCode
+        if ($actual -ne $expected) {
+            throw "Expected HTTP $expected from $method $path, got HTTP $actual."
         }
     }
 }
