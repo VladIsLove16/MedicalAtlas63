@@ -32,6 +32,11 @@ namespace Atlas.RemoteControl.Runtime
         private readonly ConcurrentQueue<PendingScenarioCommand> pending =
             new ConcurrentQueue<PendingScenarioCommand>();
         private readonly object queueGate = new object();
+        private readonly ConcurrentQueue<string> networkDiagnostics =
+            new ConcurrentQueue<string>();
+        private int networkDiagnosticsCount;
+        private bool previousRunInBackground;
+        private bool changedRunInBackground;
         private readonly Queue<string> recent = new Queue<string>();
         private RemoteRoomSession room;
         private AtlasLocalHttpServer http;
@@ -53,6 +58,11 @@ namespace Atlas.RemoteControl.Runtime
         private void OnEnable()
         {
             if (!Application.isPlaying) return;
+            // HTTP commands require Update() even when Unity loses keyboard focus
+            // to Android Studio, a terminal, or a phone-mirroring window.
+            previousRunInBackground = Application.runInBackground;
+            Application.runInBackground = true;
+            changedRunInBackground = true;
             if (rotatePairingCodeButton != null)
                 rotatePairingCodeButton.onClick.AddListener(RotatePairingCode);
             StartService();
@@ -72,7 +82,7 @@ namespace Atlas.RemoteControl.Runtime
                 room = new RemoteRoomSession(roomName.Trim());
                 pairingCode = CreatePairingCode();
                 http = new AtlasLocalHttpServer(localAddress, httpPort, room,
-                    () => Volatile.Read(ref pairingCode), Enqueue);
+                    () => Volatile.Read(ref pairingCode), Enqueue, ReportHttpDiagnostic);
                 http.Start();
                 mdns = new AtlasMdnsAdvertiser(localAddress, httpPort, room.RoomName,
                     room.RoomId);
@@ -126,8 +136,31 @@ namespace Atlas.RemoteControl.Runtime
             }
         }
 
+        private void ReportHttpDiagnostic(string line)
+        {
+            // HTTP workers cannot call UnityEngine.Debug: queue only safe,
+            // preformatted route/status/error-type diagnostics (never headers).
+            networkDiagnostics.Enqueue(line);
+            if (Interlocked.Increment(ref networkDiagnosticsCount) > 128 &&
+                networkDiagnostics.TryDequeue(out _))
+                Interlocked.Decrement(ref networkDiagnosticsCount);
+        }
+
         private void Update()
         {
+            int logged = 0;
+            while (logged++ < 24 && networkDiagnostics.TryDequeue(out var line))
+            {
+                Interlocked.Decrement(ref networkDiagnosticsCount);
+                if (line.Contains(" error=") || line.Contains(" transport=") ||
+                    line.Contains(" status=401") || line.Contains(" status=503") ||
+                    line.Contains(" status=429") || line.Contains(" status=400") ||
+                    line.Contains(" status=409"))
+                    Debug.LogWarning("[AtlasRemote] " + line, this);
+                else
+                    Debug.Log("[AtlasRemote] " + line, this);
+            }
+
             int drained = 0;
             while (drained++ < 32 && pending.TryDequeue(out var command))
             {
@@ -213,6 +246,11 @@ namespace Atlas.RemoteControl.Runtime
             if (rotatePairingCodeButton != null)
                 rotatePairingCodeButton.onClick.RemoveListener(RotatePairingCode);
             StopService();
+            if (changedRunInBackground)
+            {
+                Application.runInBackground = previousRunInBackground;
+                changedRunInBackground = false;
+            }
         }
 
         private void OnApplicationQuit() { StopService(); }
