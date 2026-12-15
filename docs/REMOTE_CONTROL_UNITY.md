@@ -27,7 +27,8 @@ Missing/wrong PIN on protected endpoints -> 401; after five failed attempts / mi
 | `Runtime/AtlasMdnsAdvertiser.cs` | DNS-SD/mDNS `_medicalatlas._tcp.local.` over UDP 5353; no PIN in TXT; initial announcement and TTL=0 goodbye |
 | `Runtime/AtlasRemoteControlHost.cs` | opt-in Unity MonoBehaviour; requests processed by Update() on the main thread; code, state, last event, count, 8-entry journal, teardown |
 | `Editor/AtlasRemotePanelAuthoring.cs` | Unity Editor menu creates an editable **serialized Canvas/uGUI** overlay |
-| `Tests/EditMode/RemoteRoomSessionTests.cs` | **26 Core contract test cases plus 5 real TCP EditMode test cases**; public catalog, protected endpoints, HTTP framing, Expect, state transitions and idempotency |
+| `Tests/EditMode/RemoteRoomSessionTests.cs` | **26 Core protocol test cases**: v1.1 public catalog, PIN, state transitions, idempotency | 
+| `Tests/EditMode/RemoteHttpTransportTests.cs` | **5 real loopback TCP test cases**: early 401 with POST body, `100 Continue`, framing, access policy, PIN-safe diagnostics |
 
 Demo scenarios `cardiac`, `orientation`, `variation` have synthetic descriptions only. **No anatomy, surgical complications, patient data or models are changed.**
 
