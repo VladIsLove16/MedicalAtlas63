@@ -1,0 +1,5 @@
+{
+  "name": "Atlas.RemoteControl.Runtime",
+  "rootNamespace": "Atlas.RemoteControl.Runtime",
+  "references": ["Atlas.RemoteControl.Core", "UnityEngine.UI"]
+}
