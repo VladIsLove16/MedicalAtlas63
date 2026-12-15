@@ -193,6 +193,27 @@ namespace Atlas.RemoteControl.Tests
         }
 
         [Test]
+        public void RepeatedCatalogAndCommandRepliesHaveCompleteUtf8Bodies()
+        {
+            const string catalogRequest = "GET /api/v1/scenarios HTTP/1.1\r\n" +
+                "Host: localhost\r\nConnection: close\r\n\r\n";
+            for (int i = 0; i < 10; i++)
+                AssertComplete(SendRaw(catalogRequest), 200);
+
+            foreach (string ev in new[] { "Start", "Pause", "Resume", "Stop" })
+            {
+                string body = "{\"requestId\":\"" + Guid.NewGuid().ToString("D") +
+                    "\",\"roomId\":\"" + room.RoomId +
+                    "\",\"scenarioId\":\"cardiac\",\"event\":\"" + ev + "\"}";
+                string raw = SendRaw(PostHeaders(Encoding.UTF8.GetByteCount(body), Pin) + body);
+                AssertComplete(raw, 200);
+                Assert.That(raw, Does.Contain("\"accepted\":true"));
+                AssertComplete(SendRaw(catalogRequest), 200);
+            }
+            Assert.That(room.AcceptedCount, Is.EqualTo(4));
+        }
+
+        [Test]
         public void DiagnosticsReportStatusWithoutExposingCodeOrPayload()
         {
             string body = StartBody();

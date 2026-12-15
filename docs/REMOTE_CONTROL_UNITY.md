@@ -114,3 +114,7 @@ Use the actual IP shown in Unity. It checks catalog without PIN, 401 on protecte
 ### How to get the repair
 
 In the existing local `D:\Projects\Unity\MedicalAtlas63` checkout, **save any local scene/code changes first**, close Unity, then use GitHub Desktop → **Fetch origin** → **Pull origin** while on `feature/remote-control-v1.1`. Reopen the project in Unity 6000.3.28f1. No extra installer, old repository, or special shell is required. If editing a local scene, keep it under version control in your own commit.
+
+## Follow-up transport repair (coursework stabilization)
+
+Android 1.0.2 logs show intermittent `ProtocolException` during response body reading after HTTP 200 on both GET scenarios and POST commands. Unity logs report 200; this does not prove complete delivery. For the existing teaching demo only, send header and UTF-8 body as one byte buffer, log bodyBytes and writtenBytes (local stream write, not peer ACK), and allow up to 350 ms for the peer to close before sending FIN, within the existing 900 ms total drain budget. Added one repeated GET/POST loopback regression case (26 Core + 6 TCP cases in source). No wire format, PIN, command, or anatomy changes. Root cause not proven; compilation and tests pending. If device failures persist, prefer migration to a maintained server library instead of further custom transport work. Preserve this branch and tag the actual coursework-tested revision before starting the migration on a separate branch.

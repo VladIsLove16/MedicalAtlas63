@@ -82,6 +82,7 @@ namespace Atlas.RemoteControl.Runtime
         private const int UnityAckTimeoutMs = 3500;
         private const int ClaimedAckGraceMs = 300;
         private const int ConnectionDrainMs = 900;
+        private const int ResponsePeerCloseMs = 350;
         private readonly IPAddress address;
         private readonly int port;
         private readonly RemoteRoomSession room;
@@ -204,10 +205,13 @@ namespace Atlas.RemoteControl.Runtime
 
                     phase = "response";
                     responseStatus = reply.StatusCode;
-                    Respond(stream, reply);
-                    // Flush is not an ACK from the peer. Shutdown(Send) queues a
-                    // FIN *after* the response bytes; then read any outstanding
-                    // request data/peer FIN before Close() to prevent a TCP RST.
+                    int bodyBytes;
+                    int responseBytes = Respond(stream, reply, out bodyBytes);
+                    Trace("HTTP " + route + " status=" + responseStatus +
+                          " bodyBytes=" + bodyBytes + " writtenBytes=" + responseBytes);
+                    // Allow a Content-Length-aware client to finish reading and close
+                    // before sending FIN. This also drains an already in-flight POST.
+                    // Bounded wait: clients reading until EOF still get a timely FIN.
                     CompleteResponse(client, stream);
                 }
                 catch (Exception ex)
@@ -328,33 +332,42 @@ namespace Atlas.RemoteControl.Runtime
 
         private static void CompleteResponse(TcpClient client, NetworkStream stream)
         {
-            try { client.Client.Shutdown(SocketShutdown.Send); }
-            catch (SocketException) { return; }
-            catch (ObjectDisposedException) { return; }
-
-            // Early 401/400 can race a POST body already in flight. Once the
-            // response is sent, discard incoming bytes up to a bounded budget,
-            // or stop after the peer FIN or a short deadline. Do not retain data.
-            var socket = client.Client;
+            // HTTP body is delimited by Content-Length, not FIN. Give the peer
+            // a short opportunity to consume the response and initiate close.
+            // Retain the same bounded total inbound drain budget.
             var deadline = Stopwatch.StartNew();
             int remaining = MaxBodyBytes + MaxHeaderBytes;
             var buffer = new byte[2048];
             try
             {
-                while (remaining > 0 && deadline.ElapsedMilliseconds < ConnectionDrainMs)
-                {
-                    if (!socket.Poll(100000, SelectMode.SelectRead)) continue;
-                    int available = socket.Available;
-                    if (available == 0) break; // peer FIN
-                    int count = Math.Min(Math.Min(remaining, buffer.Length), available);
-                    int n = stream.Read(buffer, 0, count);
-                    if (n <= 0) break;
-                    remaining -= n;
-                }
+                if (DrainUntil(client.Client, stream, deadline, ResponsePeerCloseMs,
+                        buffer, ref remaining))
+                    return; // peer has already closed its sending side
+                client.Client.Shutdown(SocketShutdown.Send);
+                DrainUntil(client.Client, stream, deadline, ConnectionDrainMs,
+                    buffer, ref remaining);
             }
             catch (IOException) { }
             catch (SocketException) { }
             catch (ObjectDisposedException) { }
+        }
+
+        // true only when the peer FIN was observed; all reads/time are bounded.
+        private static bool DrainUntil(Socket socket, NetworkStream stream,
+            Stopwatch deadline, int limitMs, byte[] buffer, ref int remaining)
+        {
+            while (remaining > 0 && deadline.ElapsedMilliseconds < limitMs)
+            {
+                int pollMs = Math.Min(50, Math.Max(1, limitMs - (int)deadline.ElapsedMilliseconds));
+                if (!socket.Poll(pollMs * 1000, SelectMode.SelectRead)) continue;
+                int available = socket.Available;
+                if (available == 0) return true;
+                int count = Math.Min(Math.Min(remaining, buffer.Length), available);
+                int n = stream.Read(buffer, 0, count);
+                if (n <= 0) return true;
+                remaining -= n;
+            }
+            return false;
         }
 
         private static Request ReadHeaders(NetworkStream stream)
@@ -393,9 +406,10 @@ namespace Atlas.RemoteControl.Runtime
             };
         }
 
-        private static void Respond(NetworkStream stream, ProtocolReply reply)
+        private static int Respond(NetworkStream stream, ProtocolReply reply, out int bodyBytes)
         {
             byte[] body = Encoding.UTF8.GetBytes(reply.Json);
+            bodyBytes = body.Length;
             string reason;
             switch (reply.StatusCode)
             {
@@ -412,9 +426,12 @@ namespace Atlas.RemoteControl.Runtime
                 body.Length.ToString(CultureInfo.InvariantCulture) +
                 "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
             var bytes = Encoding.ASCII.GetBytes(header);
-            stream.Write(bytes, 0, bytes.Length);
-            stream.Write(body, 0, body.Length);
+            var response = new byte[bytes.Length + body.Length];
+            Buffer.BlockCopy(bytes, 0, response, 0, bytes.Length);
+            Buffer.BlockCopy(body, 0, response, bytes.Length, body.Length);
+            stream.Write(response, 0, response.Length);
             stream.Flush();
+            return response.Length;
         }
 
         public void Stop()
