@@ -1,0 +1,8 @@
+{
+  "name": "Atlas.RemoteControl.EditModeTests",
+  "rootNamespace": "Atlas.RemoteControl.Tests",
+  "references": ["Atlas.RemoteControl.Core"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "autoReferenced": false
+}
