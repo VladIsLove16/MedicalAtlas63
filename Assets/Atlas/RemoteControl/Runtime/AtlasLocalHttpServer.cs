@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Net;
@@ -77,25 +77,44 @@ namespace Atlas.RemoteControl.Runtime
         private const int MaxBodyBytes = 16 * 1024;
         private const int MaxHeaderBytes = 8 * 1024;
         private const int MaxClients = 16;
+        // Android HttpURLConnection: connect 4s, read 5s. Keep server ACK
+        // deadline below the Android read timeout (excluding upload time).
+        private const int UnityAckTimeoutMs = 3500;
+        private const int ClaimedAckGraceMs = 300;
+        private const int ConnectionDrainMs = 900;
         private readonly IPAddress address;
         private readonly int port;
         private readonly RemoteRoomSession room;
         private readonly RemotePairingGate gate = new RemotePairingGate();
         private readonly Func<string> getCode;
         private readonly Action<PendingScenarioCommand> enqueue;
+        private readonly Action<string> diagnostics;
         private readonly object clientsLock = new object();
         private readonly HashSet<TcpClient> clients = new HashSet<TcpClient>();
         private TcpListener listener;
         private volatile bool running;
 
         public AtlasLocalHttpServer(IPAddress address, int port, RemoteRoomSession room,
-            Func<string> getCode, Action<PendingScenarioCommand> enqueue)
+            Func<string> getCode, Action<PendingScenarioCommand> enqueue,
+            Action<string> diagnostics = null)
         {
             this.address = address;
             this.port = port;
             this.room = room;
             this.getCode = getCode;
             this.enqueue = enqueue;
+            this.diagnostics = diagnostics;
+        }
+
+        internal int ListeningPort
+        {
+            get { return ((IPEndPoint)listener.LocalEndpoint).Port; }
+        }
+
+        private void Trace(string message)
+        {
+            try { diagnostics?.Invoke(message); }
+            catch { /* Diagnostics must never break HTTP. */ }
         }
 
         public void Start()
@@ -123,10 +142,7 @@ namespace Atlas.RemoteControl.Runtime
                 Task.Run(() =>
                 {
                     try { HandleClient(client); }
-                    catch (IOException) { }
-                    catch (SocketException) { }
-                    catch (ObjectDisposedException) { }
-                    catch (Exception) { /* Untrusted local input must not crash the server. */ }
+                    catch (Exception ex) { Trace("HTTP worker error=" + ex.GetType().Name); }
                     finally
                     {
                         lock (clientsLock) clients.Remove(client);
@@ -144,120 +160,201 @@ namespace Atlas.RemoteControl.Runtime
             public NetworkStream Stream;
         }
 
+        /// <summary>
+        /// Single HTTP request per connection. The entire response is written before
+        /// a half-close, and unread request bytes are drained before TCP close.
+        /// This avoids Windows sending RST after an early 401 for a POST upload.
+        /// </summary>
         private void HandleClient(TcpClient client)
         {
-            client.ReceiveTimeout = 5000;
-            client.SendTimeout = 5000;
+            var elapsed = Stopwatch.StartNew();
+            var route = "unknown";
+            var phase = "headers";
+            int responseStatus = 0;
+            client.ReceiveTimeout = 4000;
+            client.SendTimeout = 4000;
+            client.NoDelay = true;
             using (var stream = client.GetStream())
             {
-                Request request;
-                try { request = ReadHeaders(stream); }
-                catch (Exception)
-                {
-                    Respond(stream, RemoteJson.Error(400, "bad_http_request", "Invalid HTTP headers"));
-                    return;
-                }
-                if (!running)
-                {
-                    Respond(stream, RemoteJson.Error(503, "not_ready", "Service stopped"));
-                    return;
-                }
-                if ((request.Method != "GET" && request.Method != "POST") ||
-                    (request.Path != "/api/v1/status" &&
-                     request.Path != "/api/v1/scenarios" && request.Path != "/api/v1/commands"))
-                {
-                    Respond(stream, RemoteJson.Error(404, "not_found", "Unknown path"));
-                    return;
-                }
-
-                // v1.1: the demonstration catalog is public on the private LAN.
-                // Its X-Atlas-Code header is ignored, even when incorrect.
-                // GET status and POST commands still require the pairing code.
-                if (RemoteEndpointAccess.RequiresPairingCode(request.Method, request.Path))
-                {
-                    var clientIp = ((IPEndPoint)client.Client.RemoteEndPoint).Address.ToString();
-                    request.Headers.TryGetValue("X-Atlas-Code", out var submitted);
-                    var auth = gate.Check(clientIp, submitted, getCode(), DateTime.UtcNow);
-                    if (auth != 200)
-                    {
-                        Respond(stream, auth == 429
-                            ? RemoteJson.Error(429, "rate_limited", "Too many invalid codes")
-                            : RemoteJson.Error(401, "unauthorized", "Invalid pairing code"));
-                        return;
-                    }
-                }
-                if (request.Method == "GET" && request.Path == "/api/v1/status")
-                {
-                    Respond(stream, new ProtocolReply(200, room.StatusJson()));
-                    return;
-                }
-                if (request.Method == "GET" && request.Path == "/api/v1/scenarios")
-                {
-                    Respond(stream, new ProtocolReply(200, room.CatalogJson()));
-                    return;
-                }
-                if (request.Method != "POST" || request.Path != "/api/v1/commands")
-                {
-                    Respond(stream, RemoteJson.Error(404, "not_found", "Unknown method"));
-                    return;
-                }
-                if (!request.Headers.TryGetValue("Content-Type", out var contentType) ||
-                    !(contentType.Equals("application/json", StringComparison.OrdinalIgnoreCase) ||
-                      contentType.StartsWith("application/json;", StringComparison.OrdinalIgnoreCase)) ||
-                    !request.Headers.TryGetValue("Content-Length", out var lengthText) ||
-                    !int.TryParse(lengthText, NumberStyles.None, CultureInfo.InvariantCulture,
-                        out var length) || length < 1 || length > MaxBodyBytes ||
-                    request.Headers.ContainsKey("Transfer-Encoding"))
-                {
-                    Respond(stream, RemoteJson.Error(400, "invalid_body", "JSON body must be <=16 KiB"));
-                    return;
-                }
-                var bytes = new byte[length];
-                int offset = 0;
                 try
                 {
-                    while (offset < bytes.Length)
+                    ProtocolReply reply;
+                    try
                     {
-                        int n = stream.Read(bytes, offset, bytes.Length - offset);
-                        if (n == 0) throw new IOException("Short request body");
-                        offset += n;
+                        reply = ProcessRequest(stream, client, ref route, ref phase);
                     }
-                    var text = new UTF8Encoding(false, true).GetString(bytes);
-                    if (!ScenarioCommandJson.TryParse(text, out var command))
+                    catch (DecoderFallbackException ex)
                     {
-                        Respond(stream, RemoteJson.Error(400, "invalid_json", "Invalid command JSON"));
-                        return;
+                        Trace("HTTP " + route + " phase=" + phase +
+                              " error=" + ex.GetType().Name);
+                        reply = RemoteJson.Error(400, "invalid_utf8", "Expected UTF-8");
                     }
-                    var pending = new PendingScenarioCommand(command);
-                    enqueue(pending);
-                    if (!pending.Result.Task.Wait(TimeSpan.FromSeconds(8)))
+                    catch (IOException ex)
                     {
-                        if (pending.TryCancel())
-                        {
-                            Respond(stream, RemoteJson.Error(503, "not_ready", "Unity did not process command"));
-                            return;
-                        }
-                        // Processing was already claimed; do not falsely declare it rejected.
-                        pending.Result.Task.Wait(TimeSpan.FromSeconds(2));
+                        Trace("HTTP " + route + " phase=" + phase +
+                              " error=" + ex.GetType().Name);
+                        reply = RemoteJson.Error(400, "invalid_body", "Incomplete HTTP request");
                     }
-                    if (pending.Result.Task.IsCompleted)
-                        Respond(stream, pending.Result.Task.Result);
-                    else
-                        Respond(stream, RemoteJson.Error(503, "not_ready", "Unity response unavailable"));
+                    catch (Exception ex)
+                    {
+                        Trace("HTTP " + route + " phase=" + phase +
+                              " error=" + ex.GetType().Name);
+                        reply = RemoteJson.Error(503, "not_ready", "Server could not process request");
+                    }
+
+                    phase = "response";
+                    responseStatus = reply.StatusCode;
+                    Respond(stream, reply);
+                    // Flush is not an ACK from the peer. Shutdown(Send) queues a
+                    // FIN *after* the response bytes; then read any outstanding
+                    // request data/peer FIN before Close() to prevent a TCP RST.
+                    CompleteResponse(client, stream);
                 }
-                catch (IOException)
+                catch (Exception ex)
                 {
-                    Respond(stream, RemoteJson.Error(400, "invalid_body", "Body was incomplete"));
+                    Trace("HTTP " + route + " phase=" + phase +
+                          " transport=" + ex.GetType().Name);
                 }
-                catch (DecoderFallbackException)
+                finally
                 {
-                    Respond(stream, RemoteJson.Error(400, "invalid_utf8", "Expected UTF-8"));
-                }
-                catch (AggregateException)
-                {
-                    Respond(stream, RemoteJson.Error(503, "not_ready", "Service stopped"));
+                    Trace("HTTP " + route + " status=" + responseStatus +
+                          " durationMs=" + elapsed.ElapsedMilliseconds);
                 }
             }
+        }
+
+        private ProtocolReply ProcessRequest(NetworkStream stream, TcpClient client,
+            ref string route, ref string phase)
+        {
+            Request request;
+            try { request = ReadHeaders(stream); }
+            catch (Exception ex) when (ex is IOException || ex is ArgumentException)
+            {
+                Trace("HTTP unknown malformed_headers=" + ex.GetType().Name);
+                return RemoteJson.Error(400, "bad_http_request", "Invalid HTTP headers");
+            }
+
+            // Do not log request headers, request body, PIN, or untrusted raw path.
+            if (request.Path == "/api/v1/status") route = request.Method + " status";
+            else if (request.Path == "/api/v1/scenarios") route = request.Method + " scenarios";
+            else if (request.Path == "/api/v1/commands") route = request.Method + " commands";
+            if (!running)
+                return RemoteJson.Error(503, "not_ready", "Service stopped");
+            if ((request.Method != "GET" && request.Method != "POST") ||
+                (request.Path != "/api/v1/status" &&
+                 request.Path != "/api/v1/scenarios" && request.Path != "/api/v1/commands"))
+                return RemoteJson.Error(404, "not_found", "Unknown path");
+
+            // Only 100-continue is supported. Never issue 100 before checking
+            // credentials, so unauthorized clients are not told to send a body.
+            request.Headers.TryGetValue("Expect", out var expectation);
+            bool wantsContinue = !string.IsNullOrEmpty(expectation) &&
+                string.Equals(expectation.Trim(), "100-continue",
+                    StringComparison.OrdinalIgnoreCase);
+            if (!string.IsNullOrEmpty(expectation) && !wantsContinue)
+                return RemoteJson.Error(400, "invalid_expect", "Unsupported expectation");
+
+            // v1.1: only GET scenarios is public; ignore even an incorrect PIN.
+            if (RemoteEndpointAccess.RequiresPairingCode(request.Method, request.Path))
+            {
+                var ip = ((IPEndPoint)client.Client.RemoteEndPoint).Address.ToString();
+                request.Headers.TryGetValue("X-Atlas-Code", out var code);
+                int authentication = gate.Check(ip, code, getCode(), DateTime.UtcNow);
+                if (authentication == 429)
+                    return RemoteJson.Error(429, "rate_limited", "Too many invalid codes");
+                if (authentication != 200)
+                    return RemoteJson.Error(401, "unauthorized", "Invalid pairing code");
+            }
+            if (request.Method == "GET" && request.Path == "/api/v1/status")
+                return new ProtocolReply(200, room.StatusJson());
+            if (request.Method == "GET" && request.Path == "/api/v1/scenarios")
+                return new ProtocolReply(200, room.CatalogJson());
+            if (request.Method != "POST" || request.Path != "/api/v1/commands")
+                return RemoteJson.Error(404, "not_found", "Unknown method");
+
+            if (!request.Headers.TryGetValue("Content-Type", out var contentType) ||
+                !(contentType.Equals("application/json", StringComparison.OrdinalIgnoreCase) ||
+                  contentType.StartsWith("application/json;", StringComparison.OrdinalIgnoreCase)) ||
+                !request.Headers.TryGetValue("Content-Length", out var lengthText) ||
+                !int.TryParse(lengthText, NumberStyles.None, CultureInfo.InvariantCulture,
+                    out var length) || length < 1 || length > MaxBodyBytes ||
+                request.Headers.ContainsKey("Transfer-Encoding"))
+                return RemoteJson.Error(400, "invalid_body", "JSON body must be <=16 KiB");
+
+            // RFC 9110: send interim response so fixed-length clients can upload.
+            // No 100 Continue is emitted on authentication/validation rejection.
+            if (wantsContinue)
+            {
+                byte[] interim = Encoding.ASCII.GetBytes("HTTP/1.1 100 Continue\r\n\r\n");
+                stream.Write(interim, 0, interim.Length);
+                stream.Flush();
+                Trace("HTTP " + route + " interim=100");
+            }
+
+            phase = "body";
+            var bytes = new byte[length];
+            int offset = 0;
+            while (offset < bytes.Length)
+            {
+                int n = stream.Read(bytes, offset, bytes.Length - offset);
+                if (n <= 0) throw new IOException("Short HTTP request body");
+                offset += n;
+            }
+            string json = new UTF8Encoding(false, true).GetString(bytes);
+            if (!ScenarioCommandJson.TryParse(json, out var command))
+                return RemoteJson.Error(400, "invalid_json", "Invalid command JSON");
+
+            phase = "unity_queue";
+            var pending = new PendingScenarioCommand(command);
+            enqueue(pending);
+            if (!pending.Result.Task.Wait(UnityAckTimeoutMs))
+            {
+                if (pending.TryCancel())
+                {
+                    Trace("HTTP " + route + " unity_queue=timeout_canceled");
+                    return RemoteJson.Error(503, "not_ready", "Unity did not process command");
+                }
+                // Main thread claimed the command: it may have already applied
+                // the state. Never return a *false* success on a timeout.
+                if (!pending.Result.Task.Wait(ClaimedAckGraceMs))
+                {
+                    Trace("HTTP " + route + " unity_queue=timeout_ambiguous");
+                    return RemoteJson.Error(503, "not_ready",
+                        "Command outcome uncertain; refresh status");
+                }
+            }
+            return pending.Result.Task.Result;
+        }
+
+        private static void CompleteResponse(TcpClient client, NetworkStream stream)
+        {
+            try { client.Client.Shutdown(SocketShutdown.Send); }
+            catch (SocketException) { return; }
+            catch (ObjectDisposedException) { return; }
+
+            // Early 401/400 can race a POST body already in flight. Once the
+            // response is sent, discard incoming bytes up to a bounded budget,
+            // or stop after the peer FIN or a short deadline. Do not retain data.
+            var socket = client.Client;
+            var deadline = Stopwatch.StartNew();
+            int remaining = MaxBodyBytes + MaxHeaderBytes;
+            var buffer = new byte[2048];
+            try
+            {
+                while (remaining > 0 && deadline.ElapsedMilliseconds < ConnectionDrainMs)
+                {
+                    if (!socket.Poll(100000, SelectMode.SelectRead)) continue;
+                    int available = socket.Available;
+                    if (available == 0) break; // peer FIN
+                    int count = Math.Min(Math.Min(remaining, buffer.Length), available);
+                    int n = stream.Read(buffer, 0, count);
+                    if (n <= 0) break;
+                    remaining -= n;
+                }
+            }
+            catch (IOException) { }
+            catch (SocketException) { }
+            catch (ObjectDisposedException) { }
         }
 
         private static Request ReadHeaders(NetworkStream stream)
