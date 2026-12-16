@@ -161,7 +161,9 @@ namespace Atlas.Content.Preview
 
         private void Step(int delta)
         {
-            if (workspace == null || workspace.Catalog.Entries.Count == 0) return;
+            // Quiz answers must come from 3D selection, not the catalog buttons.
+            if (workspace == null || workspace.Mode != AtlasLearningMode.Explore ||
+                workspace.Catalog.Entries.Count == 0) return;
             var entries = workspace.Catalog.Entries;
             int current = 0;
             for (int i = 0; i < entries.Count; i++)
@@ -172,7 +174,7 @@ namespace Atlas.Content.Preview
 
         private void ResetPreview()
         {
-            if (workspace == null) return;
+            if (workspace == null || workspace.Mode != AtlasLearningMode.Explore) return;
             workspace.ResetView();
             yaw = 0f;
             pitch = 12f;
@@ -190,20 +192,31 @@ namespace Atlas.Content.Preview
                 bool visible = workspace.Session.IsVisible(item.Key);
                 if (model.gameObject.activeSelf != visible)
                     model.gameObject.SetActive(visible);
-                model.SetSelected(item.Key == workspace.SelectedId);
+                model.SetSelected(workspace.Mode == AtlasLearningMode.Explore &&
+                    item.Key == workspace.SelectedId);
             }
 
             if (title != null)
                 title.text = "Medical Atlas | " + contentPack.PackId +
                     (contentPack.IsSynthetic ? "\nSYNTHETIC DEMO — NOT ANATOMY" :
                         "\nDRAFT CONTENT — EXPERT REVIEW REQUIRED");
+            bool quizMode = workspace.Mode == AtlasLearningMode.Quiz;
             var selected = workspace.Selected;
             if (selection != null)
-                selection.text = selected == null ? "Nothing selected" :
+                selection.text = quizMode ? "TRAINING MODE\nIdentify the requested object in 3D." :
+                    selected == null ? "Nothing selected" :
                     selected.Name + "\n" + selected.Id + "\n\n" + selected.Description +
                     "\nGroup: " + selected.Group;
+            if (previous != null) previous.interactable = !quizMode;
+            if (next != null) next.interactable = !quizMode;
+            if (visibility != null) visibility.interactable = !quizMode && selected != null;
+            if (isolate != null) isolate.interactable = !quizMode && selected != null;
+            if (showAll != null) showAll.interactable = !quizMode;
+            if (reset != null) reset.interactable = !quizMode;
             if (instructions != null)
-                instructions.text = "Left click: select | Right drag: orbit | Wheel: zoom" +
+                instructions.text = quizMode ?
+                    "Click a 3D object to answer | Right drag: orbit | Wheel: zoom" :
+                    "Left click: select | Right drag: orbit | Wheel: zoom" +
                     "\nVisible models: " + VisibleCount() + " / " + bindings.Count +
                     (workspace.IsIsolated ? " | Isolated" : "");
         }
