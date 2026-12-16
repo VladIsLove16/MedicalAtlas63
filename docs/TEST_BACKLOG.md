@@ -141,6 +141,22 @@
 
 **Измерения исходников пока НЕ запускались.** Наличие исходников и ручного отчёта не означает подтверждения реальной анатомической регистрации.
 
+## 1Ж. Воспроизводимая производительность Unity (`feature/research-performance-capture`)
+
+| ID | Проверка | Статус |
+|---|---|---|
+| PF01 | Unity 6000.3.28f1: C# компиляция `Atlas.Core`, `Atlas.Research`, `Atlas.Content.Editor` после нового asmdef | ⏳ Отложено |
+| PF02 | EditMode: **14 обычных [Test] + 5 параметризованных [TestCase]** `AtlasFrameTimingCaptureTests`: warmup, sample cap, среднее, p50/95/99, CSV при RU-локали | ⏳ Отложено |
+| PF03 | Editor: создание `-Benchmark.unity` из существующей `-Preview.unity`; старые ассеты не перезаписываются, повторная команда отказывает | ⏳ Отложено |
+| PF04 | Play Mode: Start → накопление с прогревом → Stop → Export CSV в `Application.persistentDataPath/MedicalAtlas/Research`, файл открывается в Excel | ⏳ Отложено |
+| PF05 | Нельзя экспортировать пустую/незавершённую сессию; нет персональных данных или сетевой отправки | ⏳ Отложено |
+| PF06 | Стандартная сцена Preview/Variation/Inspection/Clipping/DualClipping: минимум 3 повторных запуска с одинаковыми настройками, указать FPS cap/VSync/разрешение/железо, версию Unity/SHA | ⏳ Отложено |
+| PF07 | Отдельный Unity Profiler для CPU/GPU времени, GC, Draw Calls и памяти; `unscaledDeltaTime` — время между кадрами, НЕ GPU frame time | ⏳ Требуется целевой ПК |
+| PF08 | Проверить CSV как исходные данные магистерского эксперимента: метод nearest-rank, p95/p99, предупреждения о прогреве, cap, reproducibility и границы интерпретации | ⏳ Отложено |
+| PF09 | Общая регрессия Atlas + Content + Registration + Research + Watson/Android после консолидации веток и разрешённого контента | ⏳ Отложено |
+
+**Новые тесты НЕ запускались; научные цифры FPS и эффективности пока отсутствуют.**
+
 ## 2. HTTP/Android: не потерять прежние задачи
 
 | ID | Проверка | Ветка / источник | Статус |

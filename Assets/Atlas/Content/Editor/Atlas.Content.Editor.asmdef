@@ -10,7 +10,8 @@
     "UnityEngine.UI",
     "Atlas.Study",
     "Atlas.Inspection",
-    "Atlas.Clipping"
+    "Atlas.Clipping",
+    "Atlas.Research"
   ],
   "includePlatforms": [
     "Editor"
