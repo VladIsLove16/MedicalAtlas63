@@ -235,15 +235,15 @@ namespace Atlas.Tests
                 Left(), right, "demo.region"), "CLIP_FRAME_MISMATCH"), Is.True);
         }
 
-        [Test] public void MissingGeometryInsideEitherPackFailsClosed()
+        [Test] public void MissingGeometryIsRefusedAtGraphCreationBeforeClipping()
         {
-            var right = AtlasAnatomyGraph.Create(new[]
+            // The anatomy graph itself has a fail-closed geometry-units gate.
+            // A malformed graph cannot be passed to synchronized clipping.
+            Assert.That(() => AtlasAnatomyGraph.Create(new[]
             {
                 Group("demo.region"),
                 Shape("demo.rightOne", "demo.region", null)
-            });
-            Assert.That(Has(AtlasSynchronizedClipping.Validate(
-                Left(), right, "demo.region"), "CLIP_RIGHT_SCALE"), Is.True);
+            }), Throws.TypeOf<ArgumentException>());
         }
 
         [Test] public void EmptyFrameStringFailsClosed()
