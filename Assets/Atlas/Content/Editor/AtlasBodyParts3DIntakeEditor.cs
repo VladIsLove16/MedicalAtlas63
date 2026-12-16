@@ -94,8 +94,9 @@ namespace Atlas.Content.Editor
                 throw new InvalidDataException("Archive missing or exceeds 250 MiB limit.");
 
             var archiveSha = HashFile(zipPath);
-            var staging = Path.Combine(Path.GetFullPath("Library"),
-                "MedicalAtlasSourceIntake", Guid.NewGuid().ToString("N"));
+            var staging = Path.Combine(
+                Directory.GetParent(Application.dataPath).FullName,
+                "Library", "MedicalAtlasSourceIntake", Guid.NewGuid().ToString("N"));
             var staged = new Dictionary<string, string>(StringComparer.Ordinal);
             var newAssets = new List<string>();
             Directory.CreateDirectory(staging);
@@ -156,8 +157,8 @@ namespace Atlas.Content.Editor
                 foreach (var part in AtlasBodyParts3DIntakePolicy.FirstRegion)
                 {
                     var path = ImportFolder + "/" + part.FJElementId + ".obj";
-                    if (File.Exists(path) &&
-                        !string.Equals(HashFile(path), HashFile(
+                    if (File.Exists(AbsoluteAssetPath(path)) &&
+                        !string.Equals(HashFile(AbsoluteAssetPath(path)), HashFile(
                             staged[part.FJElementId]),
                             StringComparison.OrdinalIgnoreCase))
                         throw new IOException(
@@ -169,8 +170,8 @@ namespace Atlas.Content.Editor
                 foreach (var part in AtlasBodyParts3DIntakePolicy.FirstRegion)
                 {
                     var path = ImportFolder + "/" + part.FJElementId + ".obj";
-                    if (File.Exists(path)) continue;
-                    File.Copy(staged[part.FJElementId], path);
+                    if (File.Exists(AbsoluteAssetPath(path))) continue;
+                    File.Copy(staged[part.FJElementId], AbsoluteAssetPath(path));
                     newAssets.Add(path);
                 }
 
@@ -204,7 +205,8 @@ namespace Atlas.Content.Editor
                         throw new InvalidDataException(
                             "Source manifest row identifiers were edited unexpectedly.");
                     row.FindPropertyRelative("importedModel").objectReferenceValue = model;
-                    row.FindPropertyRelative("objSha256").stringValue = HashFile(objPath);
+                    row.FindPropertyRelative("objSha256").stringValue =
+                        HashFile(AbsoluteAssetPath(objPath));
                 }
                 serialized.ApplyModifiedPropertiesWithoutUndo();
                 AssetDatabase.SaveAssets();
@@ -393,7 +395,8 @@ namespace Atlas.Content.Editor
 
                 // Explicit permanent audit artifact beside the draft pack.
                 File.WriteAllText(
-                    OutputFolder + "/PROVENANCE_AND_LIMITATIONS.txt",
+                    AbsoluteAssetPath(OutputFolder +
+                        "/PROVENANCE_AND_LIMITATIONS.txt"),
                     MakeProvenanceText(manifest), new UTF8Encoding(false));
                 AssetDatabase.Refresh();
                 Selection.activeObject = pack;
@@ -439,7 +442,8 @@ namespace Atlas.Content.Editor
                     !path.EndsWith(".obj", StringComparison.OrdinalIgnoreCase))
                     results.Add("ERROR SOURCE_MODEL_IMPORT: Expected imported original " +
                         "OBJ at " + ImportFolder + " for " + element.stableId);
-                var absolute = Path.GetFullPath(path);
+                var absolute = path.StartsWith("Assets/", StringComparison.Ordinal)
+                    ? AbsoluteAssetPath(path) : path;
                 if (!File.Exists(absolute) ||
                     !string.Equals(HashFile(absolute), element.objSha256,
                         StringComparison.OrdinalIgnoreCase))
@@ -569,6 +573,17 @@ namespace Atlas.Content.Editor
             sb.AppendLine();
             sb.AppendLine("Missing: independent medical review, proven geometry scale, actual reference-to-variant registration, representative anatomy variant.");
             return sb.ToString();
+        }
+
+        private static string AbsoluteAssetPath(string relative)
+        {
+            if (string.IsNullOrEmpty(relative) ||
+                !relative.StartsWith("Assets/", StringComparison.Ordinal) ||
+                relative.Contains("..") || relative.Contains("\\"))
+                throw new ArgumentException("Expected a safe Unity Assets path.");
+            return Path.Combine(Application.dataPath,
+                relative.Substring("Assets/".Length)
+                    .Replace('/', Path.DirectorySeparatorChar));
         }
 
         private static string HashFile(string path)
