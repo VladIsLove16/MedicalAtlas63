@@ -1,0 +1,6 @@
+{
+  "name": "Atlas.RemoteControl.Editor",
+  "rootNamespace": "Atlas.RemoteControl.Editor",
+  "references": ["Atlas.RemoteControl.Runtime", "UnityEngine.UI", "Unity.InputSystem"],
+  "includePlatforms": ["Editor"]
+}
