@@ -19,7 +19,7 @@ $cases = @($core) + @($transport)
 $passed = @($cases | Where-Object { $_.result -eq 'Passed' })
 $failed = @($cases | Where-Object { $_.result -ne 'Passed' })
 Write-Host "Remote Control EditMode: Core=$($core.Count) TCP=$($transport.Count) passed=$($passed.Count)/$($cases.Count)"
-if ($core.Count -lt 26 -or $transport.Count -lt 5 -or $failed.Count -ne 0) {
-  throw "Expected >=26 Core and >=5 TCP passing EditMode cases, no failures/skips. Inspect $($report.FullName)"
+if ($core.Count -lt 26 -or $transport.Count -lt 6 -or $failed.Count -ne 0) {
+  throw "Expected >=26 Core and >=6 TCP passing EditMode cases, no failures/skips. Inspect $($report.FullName)"
 }
 Write-Host "Remote Control EditMode PASSED (including real loopback TCP). NUnit XML: $($report.FullName)"
