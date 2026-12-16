@@ -149,7 +149,10 @@ namespace Atlas.Content.Editor
 
                         // Coarse box for early navigation only. For medical
                         // review, prepare an accurate collider in a new draft.
-                        var bounds = GetBounds(wrapper);
+                        // Collider.center/size are LOCAL to wrapper. Renderer
+                        // bounds are WORLD-space, so convert all 8 corners
+                        // before assigning (nonzero transforms are supported).
+                        var bounds = GetLocalBounds(wrapper);
                         var box = wrapper.AddComponent<BoxCollider>();
                         box.center = bounds.center;
                         box.size = bounds.size;
@@ -278,22 +281,46 @@ namespace Atlas.Content.Editor
         private static bool Finite(float value) =>
             !float.IsNaN(value) && !float.IsInfinity(value);
 
-        private static Bounds GetBounds(GameObject root)
+        private static Bounds GetLocalBounds(GameObject root)
         {
             var renderers = root.GetComponentsInChildren<Renderer>(true);
             if (renderers.Length == 0)
                 throw new InvalidOperationException("Model has no Renderer.");
-            var bounds = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++)
-                bounds.Encapsulate(renderers[i].bounds);
-            var extent = bounds.size;
-            if (!Finite(bounds.center.x) || !Finite(bounds.center.y) ||
-                !Finite(bounds.center.z) || !Finite(extent.x) ||
-                !Finite(extent.y) || !Finite(extent.z) ||
-                extent.x < 1e-8f || extent.y < 1e-8f || extent.z < 1e-8f)
+            bool initialized = false;
+            Bounds local = default(Bounds);
+            foreach (var renderer in renderers)
+            {
+                var world = renderer.bounds;
+                var min = world.min;
+                var max = world.max;
+                for (int ix = 0; ix < 2; ix++)
+                for (int iy = 0; iy < 2; iy++)
+                for (int iz = 0; iz < 2; iz++)
+                {
+                    var corner = new Vector3(
+                        ix == 0 ? min.x : max.x,
+                        iy == 0 ? min.y : max.y,
+                        iz == 0 ? min.z : max.z);
+                    var point = root.transform.InverseTransformPoint(corner);
+                    if (!Finite(point.x) || !Finite(point.y) ||
+                        !Finite(point.z))
+                        throw new InvalidOperationException(
+                            "Non-finite imported model geometry bounds.");
+                    if (!initialized)
+                    {
+                        local = new Bounds(point, Vector3.zero);
+                        initialized = true;
+                    }
+                    else local.Encapsulate(point);
+                }
+            }
+            var extent = local.size;
+            if (!initialized || !Finite(extent.x) || !Finite(extent.y) ||
+                !Finite(extent.z) || extent.x < 1e-8f ||
+                extent.y < 1e-8f || extent.z < 1e-8f)
                 throw new InvalidOperationException(
                     "Model has empty, flat or non-finite 3D bounds.");
-            return bounds;
+            return local;
         }
 
         private static string HashAsset(string assetPath)
