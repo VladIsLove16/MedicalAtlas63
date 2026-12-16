@@ -74,9 +74,7 @@ try {
     Write-Warning "Could not read Unity NUnit XML: $($_.Exception.Message)"
 }
 
-$pass = ($exitCode -eq 0) -and
-    (Test-Path -LiteralPath $xmlFile -PathType Leaf) -and
-    ($failed -eq "0") -and ($total -ne "0")
+$pass = (($exitCode -eq 0) -and (Test-Path -LiteralPath $xmlFile -PathType Leaf) -and ($failed -eq "0") -and ($total -ne "0"))
 $status = if ($pass) { "EDITMODE PASS" } else { "EDITMODE FAILED OR UNVERIFIED" }
 
 $lines = @(
