@@ -196,8 +196,25 @@ namespace Atlas.RemoteControl.Runtime
             {
                 // Never print X-Atlas-Code, headers, payload, request ID or stack trace.
                 Trace("Watson HTTP " + route + " exception=" + ex.GetType().Name);
-                // No attempt to send a second response: the first may already
-                // have been committed and the peer may have disconnected.
+                if (!context.Response.ResponseStarted &&
+                    !context.Token.IsCancellationRequested)
+                {
+                    try
+                    {
+                        var error = RemoteJson.Error(503, "not_ready",
+                            "Server could not process request");
+                        status = 503;
+                        context.Response.StatusCode = 503;
+                        context.Response.ContentType = "application/json; charset=utf-8";
+                        await context.Response.Send(Encoding.UTF8.GetBytes(error.Json),
+                            context.Token).ConfigureAwait(false);
+                    }
+                    catch (Exception sendError)
+                    {
+                        Trace("Watson HTTP " + route + " sendError=" +
+                              sendError.GetType().Name);
+                    }
+                }
             }
             finally
             {
