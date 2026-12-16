@@ -1,0 +1,13 @@
+{
+  "name": "Atlas.Content.Editor",
+  "rootNamespace": "Atlas.Content.Editor",
+  "references": [
+    "Atlas.Content",
+    "Atlas.Core",
+    "Atlas.Stand"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false
+}
