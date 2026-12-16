@@ -47,6 +47,14 @@ namespace Atlas.Content.Preview
         private float distance = 7f;
 
         public AtlasVariationStudyAsset Study => study;
+        public IReadOnlyList<AtlasStandObject> LeftInstances => leftModels;
+        public IReadOnlyList<AtlasStandObject> RightInstances => rightModels;
+        public Camera LeftCamera => leftCamera;
+        public Camera RightCamera => rightCamera;
+
+        // Only installed by the optional synchronized clipping scene. The
+        // standalone comparison viewer retains its original picking behavior.
+        public Func<Vector3, bool> ExtraHitPointFilter { get; set; }
         public AtlasVariationMapping SelectedMapping =>
             comparison != null && comparison.Mappings.Count > 0
                 ? comparison.Mappings[selectedIndex] : null;
@@ -161,10 +169,33 @@ namespace Atlas.Content.Preview
             Dictionary<string, AtlasStandObject> bindings, bool first)
         {
             if (cam == null || !cam.pixelRect.Contains(point)) return false;
-            if (!Physics.Raycast(cam.ScreenPointToRay(point),
-                out var hit, 1000f, 1 << layer)) return false;
+            var ray = cam.ScreenPointToRay(point);
+            if (ExtraHitPointFilter == null)
+            {
+                if (!Physics.Raycast(ray, out var hit, 1000f, 1 << layer))
+                    return false;
+                return SelectHit(hit, bindings, first);
+            }
+
+            // Clipping is visual and does not change Colliders. A shared
+            // optional half-space filter skips invisible hit points. We MUST
+            // sort RaycastAll results: Unity does not guarantee their order.
+            var hits = Physics.RaycastAll(ray, 1000f, 1 << layer);
+            Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            foreach (var hit in hits)
+            {
+                if (!ExtraHitPointFilter(hit.point)) continue;
+                if (SelectHit(hit, bindings, first)) return true;
+            }
+            return false;
+        }
+
+        private bool SelectHit(RaycastHit hit,
+            Dictionary<string, AtlasStandObject> bindings, bool first)
+        {
             var stand = hit.collider.GetComponentInParent<AtlasStandObject>();
-            if (stand == null || !bindings.ContainsKey(stand.StructureId)) return false;
+            if (stand == null || !stand.gameObject.activeInHierarchy ||
+                !bindings.ContainsKey(stand.StructureId)) return false;
             var map = first ? comparison.ForLeft(stand.StructureId) :
                 comparison.ForRight(stand.StructureId);
             if (map == null) return false;
