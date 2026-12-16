@@ -108,6 +108,14 @@ namespace Atlas.Core
         public double MaximumErrorMillimeters { get; }
         public bool IsAcceptable => Report.IsValid;
 
+        public static AtlasRegistrationAssessment Failure(string code,
+            string explanation) =>
+            new AtlasRegistrationAssessment(new AtlasContentReport(new[]
+            {
+                new AtlasContentIssue(AtlasContentSeverity.Error, code,
+                    "", explanation)
+            }), 0, 0, double.NaN, double.NaN, double.NaN);
+
         internal AtlasRegistrationAssessment(AtlasContentReport report,
             int controlCount, int holdoutCount, double controlRms,
             double holdoutRms, double maxError)
