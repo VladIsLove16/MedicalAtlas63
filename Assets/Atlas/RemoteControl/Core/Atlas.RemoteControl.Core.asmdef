@@ -1,0 +1,5 @@
+{
+  "name": "Atlas.RemoteControl.Core",
+  "rootNamespace": "Atlas.RemoteControl.Core",
+  "noEngineReferences": true
+}
