@@ -20,6 +20,7 @@ namespace Atlas.Core
         public AtlasCatalog Catalog { get; }
         public AtlasSession Session { get; }
         public AtlasLearningSession Quiz { get; }
+        public AtlasStudyJournal Journal { get; }
         public AtlasLearningMode Mode { get; private set; }
         public string Query => query;
         public string Group => group;
@@ -36,7 +37,9 @@ namespace Atlas.Core
             Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             Session = catalog.CreateSession();
             Quiz = new AtlasLearningSession(catalog, timeSource);
+            Journal = new AtlasStudyJournal(catalog);
             Session.Changed += () => Changed?.Invoke();
+            Journal.Changed += () => Changed?.Invoke();
         }
 
         public bool IsFavorite(string id) => id != null && favorites.Contains(id);
@@ -108,7 +111,12 @@ namespace Atlas.Core
             if (Mode == AtlasLearningMode.Quiz)
             {
                 var accepted = Quiz.TryAnswer(id);
-                if (accepted) Changed?.Invoke();
+                if (accepted)
+                {
+                    // Exactly one aggregate update per accepted answer.
+                    // Failed clicks while AwaitingNext cannot increment stats.
+                    Journal.ApplyAnswers(new[] { Quiz.LastAnswer });
+                }
                 return accepted;
             }
 
@@ -175,11 +183,47 @@ namespace Atlas.Core
 
         public void StartQuiz()
         {
+            StartQuiz(null);
+        }
+
+        public void StartQuiz(IEnumerable<string> targetIds)
+        {
+            // Validate before touching Mode, visibility or previous progress.
+            Quiz.Begin(targetIds);
             Mode = AtlasLearningMode.Quiz;
             ShowAll();
             Session.Reset();
-            Quiz.Begin();
             Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// In catalog order, prioritize structures that have wrong answers or
+        /// fewer than two consecutive successes. If none are known yet, use
+        /// the complete catalog. No sorting on personal identifiers.
+        /// </summary>
+        public void StartWeakAreasQuiz(int maxQuestions)
+        {
+            if (maxQuestions < 1)
+                throw new ArgumentOutOfRangeException(nameof(maxQuestions));
+            var selected = new List<string>();
+            foreach (var entry in Catalog.Entries)
+            {
+                var stats = Journal.GetStats(entry.Id);
+                if (stats.Attempts > 0 &&
+                    (stats.Correct < stats.Attempts || stats.Streak < 2))
+                {
+                    selected.Add(entry.Id);
+                    if (selected.Count == maxQuestions) break;
+                }
+            }
+            if (selected.Count > 0) StartQuiz(selected);
+            else StartQuiz();
+        }
+
+        public bool SetSelectedNote(string value)
+        {
+            return Mode == AtlasLearningMode.Explore &&
+                SelectedId != null && Journal.SetNote(SelectedId, value);
         }
 
         public void LeaveQuiz()
