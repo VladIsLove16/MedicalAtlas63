@@ -217,6 +217,10 @@ namespace Atlas.Clipping
                     CheckedFloat(plane.X), CheckedFloat(plane.Y),
                     CheckedFloat(plane.Z), CheckedFloat(plane.D));
                 materials.SetEnabled(session.Enabled, equation);
+                // Visual clipping does not modify the Physics collider.
+                // Discard selection hits on the visually removed half-space.
+                viewer.ExtraHitPointFilter = session.Enabled
+                    ? new Func<Vector3, bool>(IsHitVisible) : null;
                 planeFrame.enabled = session.Enabled;
                 if (session.Enabled) PositionFrame();
                 status.text = "Плоскость: " + session.Axis +
@@ -241,6 +245,20 @@ namespace Atlas.Clipping
                 ready = false;
                 status.text = "Сечение отключено из-за ошибки. Проверьте Console.";
                 enabled = false;
+            }
+        }
+
+        private bool IsHitVisible(Vector3 worldPoint)
+        {
+            if (!ready || session == null) return true;
+            try
+            {
+                return session.Keeps(new AtlasPoint3(
+                    worldPoint.x, worldPoint.y, worldPoint.z));
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return false;
             }
         }
 
@@ -304,6 +322,7 @@ namespace Atlas.Clipping
             if (offsetSlider != null)
                 offsetSlider.onValueChanged.RemoveListener(ChangeOffset);
             if (planeFrame != null) planeFrame.enabled = false;
+            if (viewer != null) viewer.ExtraHitPointFilter = null;
             materials?.Dispose();
             materials = null;
             // Reapply current selection colors to the original restored materials.
