@@ -154,6 +154,10 @@ namespace Atlas.Study
                 }
                 heading.text = quiz ? "Учебная тренировка" :
                     (workspace.Selected?.Name ?? "Учебный журнал");
+                // Hide notes entirely during quiz to avoid giving away answers.
+                noteField.gameObject.SetActive(!quiz);
+                saveNote.gameObject.SetActive(!quiz);
+                clearNote.gameObject.SetActive(!quiz);
                 noteField.interactable = !quiz && selectedId != null;
                 saveNote.interactable = !quiz && selectedId != null && canSave;
                 clearNote.interactable = !quiz && selectedId != null && canSave;
