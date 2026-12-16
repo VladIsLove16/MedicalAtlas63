@@ -1,0 +1,11 @@
+{
+  "name": "Atlas.Research",
+  "rootNamespace": "Atlas.Research",
+  "references": [
+    "Atlas.Core",
+    "Atlas.Content",
+    "Atlas.Content.Preview",
+    "UnityEngine.UI"
+  ],
+  "autoReferenced": false
+}
