@@ -42,6 +42,16 @@ namespace Atlas.Content.Preview
         public AtlasAnatomyPack ContentPack => contentPack;
         public AtlasWorkspace Workspace => workspace;
 
+        /// <summary>
+        /// Optional, non-destructive scene overlay integration. Default mode is
+        /// identical to the existing Preview scene without an Inspection Panel.
+        /// </summary>
+        public bool AllowPointerSelection { get; set; } = true;
+        public Func<string, bool> ExtraVisibilityFilter { get; set; }
+        public event Action ViewRefreshed;
+
+        public void RefreshExtraVisibility() { Refresh(); }
+
         /// <summary>Called ONLY by Unity Editor scene authoring before SaveScene.</summary>
         public void Bind(AtlasAnatomyPack pack, AtlasStandObject[] objects,
             Camera camera, Transform center,
@@ -135,7 +145,7 @@ namespace Atlas.Content.Preview
                 PositionCamera();
             }
 
-            if (mouse.leftButton.wasPressedThisFrame &&
+            if (AllowPointerSelection && mouse.leftButton.wasPressedThisFrame &&
                 (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()))
             {
                 var ray = previewCamera.ScreenPointToRay(mouse.position.ReadValue());
@@ -189,7 +199,8 @@ namespace Atlas.Content.Preview
             {
                 var model = item.Value;
                 if (model == null) continue;
-                bool visible = workspace.Session.IsVisible(item.Key);
+                bool visible = workspace.Session.IsVisible(item.Key) &&
+                    (ExtraVisibilityFilter == null || ExtraVisibilityFilter(item.Key));
                 if (model.gameObject.activeSelf != visible)
                     model.gameObject.SetActive(visible);
                 model.SetSelected(workspace.Mode == AtlasLearningMode.Explore &&
@@ -219,6 +230,7 @@ namespace Atlas.Content.Preview
                     "Left click: select | Right drag: orbit | Wheel: zoom" +
                     "\nVisible models: " + VisibleCount() + " / " + bindings.Count +
                     (workspace.IsIsolated ? " | Isolated" : "");
+            ViewRefreshed?.Invoke();
         }
 
         private int VisibleCount()
