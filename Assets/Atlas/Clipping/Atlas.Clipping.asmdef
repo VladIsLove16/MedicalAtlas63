@@ -1,0 +1,12 @@
+{
+  "name": "Atlas.Clipping",
+  "rootNamespace": "Atlas.Clipping",
+  "references": [
+    "Atlas.Core",
+    "Atlas.Content",
+    "Atlas.Content.Preview",
+    "Atlas.Stand",
+    "UnityEngine.UI"
+  ],
+  "autoReferenced": false
+}

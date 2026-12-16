@@ -9,7 +9,8 @@
     "Unity.InputSystem",
     "UnityEngine.UI",
     "Atlas.Study",
-    "Atlas.Inspection"
+    "Atlas.Inspection",
+    "Atlas.Clipping"
   ],
   "includePlatforms": [
     "Editor"
