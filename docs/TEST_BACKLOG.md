@@ -81,6 +81,27 @@
 
 **Все C01–C14 остаются отложенными.** Это подготовленные исходники и сценарии проверки, а не подтверждённый Unity релиз.
 
+## 1Г. Синхронное отсечение двух вариантов (`feature/variation-synchronized-clipping`)
+
+| ID | Проверка | Статус |
+|---|---|---|
+| VC01 | Unity 6000.3.28f1: C# компиляция `Atlas.Core`, `Atlas.Content.Preview`, `Atlas.Clipping`, `Atlas.Content.Editor`; импорт базового URP clipping shader | ⏳ Отложено |
+| VC02 | EditMode: **24 `[Test]` + 3 `[TestCase]`** в `AtlasSynchronizedClippingTests`, включая оси, смещения, Flip/Reset и общую мировую плоскость | ⏳ Отложено |
+| VC03 | Проверить `AtlasSynchronizedClipping.Validate()`: единые unit/frame/metersPerUnityUnit двух независимых паков; недостающий регион, вложенные группы, несовместимые метаданные отказывают до рендера | ⏳ Отложено |
+| VC04 | Editor: создать синтетическую VariationStudy → стандартную Comparison → **Create Synchronized Clipping Scene From Selected Study**; сохранённая новая `-SynchronizedClipping.unity` с двумя Camera и UI | ⏳ Отложено |
+| VC05 | Повторный запуск Editor-команды не переписывает сцену; после выполнения нет диффа исходных `-Comparison.unity`, Prefab и Material Assets | ⏳ Отложено |
+| VC06 | Play Mode: X/Y/Z, один slider, Flip, Toggle, Reset применяют **одинаковое** уравнение и смещение на двух моделях; рамки каждого viewport совпадают в мировой системе координат | ⏳ Отложено |
+| VC07 | Play Mode: сравнение соответствий, выбор объектов слева/справа, Next/Previous, Differences/Isolate и синхронные камеры не регрессировали после добавления среза | ⏳ Отложено |
+| VC08 | Учитывать Collider без сечения: клик по визуально исчезнувшей части не должен выбирать скрытый объект; проверка нескольких пересечений RaycastAll на каждом слое 29/30 | ⏳ Отложено |
+| VC09 | Fail-closed: неподдерживаемый Shader, отсутствующий Renderer, неверные Serialized bindings, mismatch coordinate frame/scale должны ОТКЛЮЧИТЬ весь срез и восстановить обе стороны | ⏳ Отложено |
+| VC10 | MaterialPropertyBlock/URP: выделение пары поверх clipped shader, восстановление исходного цвета и материалов после Disable/PlayMode; нет runtime-утечек и повреждения Prefab | ⏳ Отложено |
+| VC11 | Не выдавать одинаковые метаданные координат за геометрическую регистрацию: проверить реальные фактические границы/центры, ориентации и точки отсчёта двух моделей; зафиксировать неопределённость | ⏳ Отложено, нужны реальные модели |
+| VC12 | Качество: проверить `MedicalAtlas/URP/ClippedSurface` в двух камерах, clipping на повернутых/масштабированных примитивах, отсутствие cap, контраст рамки и ограничения PBR | ⏳ Отложено |
+| VC13 | Нагрузочные замеры: FPS, CPU/GPU, память, количество runtime материалов — сравнить обычную Comparison и SynchronizedClipping на целевом ПК | ⏳ Отложено |
+| VC14 | После успешной проверки компилировать и выполнить общую регрессию Content + Variation + Study + Inspection + SingleClip + DualClip, затем отдельно Watson/Android | ⏳ Отложено |
+
+**Это подготовленные исходники.** Отсутствие запуска Unity означает, что все VC01–VC14 имеют статус ⏳, а не Passed.
+
 ## 2. HTTP/Android: не потерять прежние задачи
 
 | ID | Проверка | Ветка / источник | Статус |
@@ -107,7 +128,7 @@
 
 ## 4. Протокол будущего общего прогона
 
-1. Сначала сохранить текущие локальные изменения, затем собрать отдельную **интеграционную ветку** из PR #3, variation-ветки, `feature/study-workflow-mvp`, `feature/anatomy-inspection-tools`, `feature/anatomy-clipping-planes` и PR #4 с review.
+1. Сначала сохранить текущие локальные изменения, затем собрать отдельную **интеграционную ветку** из PR #3, variation-ветки, `feature/study-workflow-mvp`, `feature/anatomy-inspection-tools`, `feature/anatomy-clipping-planes`, `feature/variation-synchronized-clipping` и PR #4 с review.
 2. Запустить Unity Editor compilation + EditMode, потом Play Mode + создание сцен, затем Android/LAN, в конце исследовательские проверки.
 3. Открыть журнал ошибок, собрать NUnit XML, Android Logcat (без PIN), итоги по каждому ID; **не менять статус на Passed только по наличию исходников**.
 4. Зафиксировать баги отдельными задачами; проверять повторно только неуспешные и затронутые регрессии.
