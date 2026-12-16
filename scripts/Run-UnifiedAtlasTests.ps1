@@ -42,7 +42,7 @@ function Invoke-UnitySuite([string] $Platform, [string] $Directory) {
     $xml = Join-Path $Directory ("Unity-" + $Platform + ".xml")
     $log = Join-Path $Directory ("Unity-" + $Platform + ".log")
     $start = Get-Date
-    $args = @(
+    $unityArgs = @(
         '-batchmode',
         '-accept-apiupdate',
         '-runTests',
@@ -52,7 +52,7 @@ function Invoke-UnitySuite([string] $Platform, [string] $Directory) {
         '-logFile', $log
     )
     Write-Host "Running Unity $Platform tests. No other Unity Editor may have this project open."
-    & $UnityExe @args
+    & $UnityExe @unityArgs
     $code = $LASTEXITCODE
     $seconds = ((Get-Date) - $start).TotalSeconds
 
@@ -111,9 +111,9 @@ $versionLine = Get-Content -LiteralPath (
 if ($versionLine -notmatch '6000\.3\.28f1') {
     throw "ProjectVersion is not the expected Unity 6000.3.28f1: $versionLine"
 }
-$commit = Get-GitValue @('rev-parse', 'HEAD')
-$branch = Get-GitValue @('branch', '--show-current')
-$dirty = Get-GitValue @('status', '--porcelain')
+$commit = Get-GitValue -GitArgs @('rev-parse', 'HEAD')
+$branch = Get-GitValue -GitArgs @('branch', '--show-current')
+$dirty = Get-GitValue -GitArgs @('status', '--porcelain')
 if ($dirty -and -not $AllowDirtyWorkingTree) {
     throw "Working tree is dirty. Commit/stash before evidence collection, or explicitly use -AllowDirtyWorkingTree."
 }
