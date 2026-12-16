@@ -168,6 +168,27 @@ namespace Atlas.Core
                     Error(issues, "SOURCE_SCALE_EVIDENCE", expected.StructureId,
                         "Document how import scaling and orientation were independently checked.");
             }
+            // The first anatomical region must be internally coherent for
+            // the already implemented synchronized camera/measurement tools.
+            AtlasBodyParts3DEvidence reference = null;
+            foreach (var expected in firstElements)
+            {
+                if (!byId.TryGetValue(expected.StructureId, out var item))
+                    continue;
+                if (reference == null) { reference = item; continue; }
+                if (item.DeclaredUnit != reference.DeclaredUnit ||
+                    !string.Equals(item.CoordinateFrame, reference.CoordinateFrame,
+                        StringComparison.Ordinal) ||
+                    !AtlasPoint3.Finite(item.MetersPerUnityUnit) ||
+                    !AtlasPoint3.Finite(reference.MetersPerUnityUnit) ||
+                    Math.Abs(item.MetersPerUnityUnit -
+                        reference.MetersPerUnityUnit) >
+                    Math.Max(1e-12, 1e-8 * Math.Max(
+                        Math.Abs(item.MetersPerUnityUnit),
+                        Math.Abs(reference.MetersPerUnityUnit))))
+                    Error(issues, "SOURCE_MIXED_FRAMES", expected.StructureId,
+                        "Two elements of the same reference region must share imported world frame, physical scale and units.");
+            }
             foreach (var id in byId.Keys)
             {
                 bool known = false;
