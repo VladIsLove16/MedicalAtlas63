@@ -144,6 +144,26 @@
 
 **Текущий алгоритм НЕ вычисляет преобразование по точкам автоматически**: оператор задаёт исходные right→left поворот и смещение, а программа проверяет residual. Это техническая проверка жёсткого соответствия, не клиническая регистрация. Все Rg01–Rg15 отложены.
 
+## 1Ж. Исследовательский стенд FPS/кадров (`feature/research-performance-benchmarks`)
+
+| ID | Проверка | Статус |
+|---|---|---|
+| Perf01 | Unity 6000.3.28f1: компиляция `Atlas.Core`, `Atlas.Research`, `Atlas.Content.Editor` после нового asmdef; конфликт namespace/References отсутствует | ⏳ Отложено |
+| Perf02 | EditMode: **22 обычных [Test] + 2 параметризованных [TestCase]** `AtlasFrameBenchmarkTests`: математические интервалы FPS/median/P95, warmup, sample cap, NaN/Inf, CSV/privacy | ⏳ Отложено |
+| Perf03 | Unity Editor: выбрать SyntheticVariationStudy, создать `-BenchmarkComparison.unity`, `-BenchmarkClipping.unity`, `-BenchmarkRegistered.unity`; ни одна исходная сцена не переписана | ⏳ Отложено |
+| Perf04 | Play Mode: explicit Старт/Стоп/Сброс/CSV, отключение автозапуска, запрет экспорта при <60 валидных кадров, прекращение при отключённом Compare viewer | ⏳ Отложено |
+| Perf05 | Проверить `Time.unscaledDeltaTime` и границы измерительной методики на 60 FPS/30 FPS/VSync/FPS cap; не выдавать интервал кадра за точное GPU timing | ⏳ Отложено |
+| Perf06 | Сравнить сцены под идентичной камерой/viewport/качеством/разрешением и заданным состоянием сечения; зафиксировать настройки Windows Standalone, Unity/URP/CPU/GPU/драйвера ВНЕ анонимного CSV | ⏳ Отложено |
+| Perf07 | Проверить CSV: один заголовок, одна строка, invariant decimal, кодировка UTF-8 BOM, только studyId/condition/технические агрегаты; никаких имён/IP/уникальных hardware ID | ⏳ Отложено |
+| Perf08 | При отказе записи в каталог приложение показывает ошибку без перезаписи прежнего отчёта, без сети и без фоновых задач | ⏳ Отложено |
+| Perf09 | Пик Unity allocated memory по `Profiler.GetTotalAllocatedMemoryLong()` отличается от VRAM/RSS; проверить в Unity Profiler, не делать недостоверных выводов | ⏳ Отложено |
+| Perf10 | Проверить `36 000` sample cap, максимум `6000` warmup, минимальные `60` кадров для отчёта, невалидные dt учитываются отдельно | ⏳ Отложено |
+| Perf11 | Произвести серии повторных реальных прогонов в Windows Standalone на целевом ПК (минимум 3–5 на условие по утверждённому протоколу) и собрать CPU/GPU профили отдельно | ⏳ Отложено |
+| Perf12 | При использовании сцены RegisteredClipping проверка `AtlasRegistrationSceneEvidence` должна блокировать некорректный опыт (пустую/неверно совмещённую сцену не измерять) | ⏳ Отложено |
+| Perf13 | Исследовательская квалификация: разграничить чисто технические FPS-замеры, валидность геометрии и отдельные педагогические/медицинские результаты, не выводить клиническую эффективность из FPS | ⏳ Отложено |
+
+**До единой приёмки результаты производительности отсутствуют. Все Perf01–Perf13 не выполнялись.**
+
 ## 2. HTTP/Android: не потерять прежние задачи
 
 | ID | Проверка | Ветка / источник | Статус |
@@ -170,7 +190,7 @@
 
 ## 4. Протокол будущего общего прогона
 
-1. Сначала сохранить текущие локальные изменения, затем собрать отдельную **интеграционную ветку** из PR #3, variation-ветки, `feature/study-workflow-mvp`, `feature/anatomy-inspection-tools`, `feature/anatomy-clipping-planes`, `feature/variation-synchronized-clipping`, `feature/cardiovascular-content-intake`, `feature/anatomy-landmark-registration` и PR #4 с review.
+1. Сначала сохранить текущие локальные изменения, затем собрать отдельную **интеграционную ветку** из PR #3, variation-ветки, `feature/study-workflow-mvp`, `feature/anatomy-inspection-tools`, `feature/anatomy-clipping-planes`, `feature/variation-synchronized-clipping`, `feature/cardiovascular-content-intake`, `feature/anatomy-landmark-registration`, `feature/research-performance-benchmarks` и PR #4 с review.
 2. Запустить Unity Editor compilation + EditMode, потом Play Mode + создание сцен, затем Android/LAN, в конце исследовательские проверки.
 3. Открыть журнал ошибок, собрать NUnit XML, Android Logcat (без PIN), итоги по каждому ID; **не менять статус на Passed только по наличию исходников**.
 4. Зафиксировать баги отдельными задачами; проверять повторно только неуспешные и затронутые регрессии.
