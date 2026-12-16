@@ -8,7 +8,8 @@
     "Atlas.Stand",
     "Unity.InputSystem",
     "UnityEngine.UI",
-    "Atlas.Study"
+    "Atlas.Study",
+    "Atlas.Inspection"
   ],
   "includePlatforms": [
     "Editor"
