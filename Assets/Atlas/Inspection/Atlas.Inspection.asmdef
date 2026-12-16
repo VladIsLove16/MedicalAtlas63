@@ -1,0 +1,13 @@
+{
+  "name": "Atlas.Inspection",
+  "rootNamespace": "Atlas.Inspection",
+  "references": [
+    "Atlas.Core",
+    "Atlas.Content",
+    "Atlas.Content.Preview",
+    "Atlas.Stand",
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ],
+  "autoReferenced": false
+}
