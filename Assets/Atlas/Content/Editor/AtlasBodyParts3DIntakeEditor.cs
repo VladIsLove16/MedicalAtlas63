@@ -294,10 +294,21 @@ namespace Atlas.Content.Editor
                     OutputFolder + "/Entries/00_AorticRegion.asset");
                 entries.Add(group);
 
-                for (int i = 0; i < manifest.Elements.Count; i++)
+                foreach (var expected in AtlasBodyParts3DIntakePolicy.FirstRegion)
                 {
-                    var source = manifest.Elements[i];
-                    var expected = AtlasBodyParts3DIntakePolicy.FirstRegion[i];
+                    // Model rows can be reordered in the Inspector, so match
+                    // by stable ID and never by the list position.
+                    AtlasBodyParts3DSourceAsset.Element source = null;
+                    foreach (var row in manifest.Elements)
+                        if (row != null && row.stableId == expected.StructureId)
+                        {
+                            source = row;
+                            break;
+                        }
+                    if (source == null)
+                        throw new InvalidOperationException(
+                            "Required source record disappeared during authoring.");
+                    int i = entries.Count - 1;
                     var asset = ScriptableObject.CreateInstance<AtlasAnatomyAsset>();
                     SetString(asset, "stableId", expected.StructureId);
                     SetString(asset, "parentId", AtlasBodyParts3DIntakePolicy.RegionId);
@@ -343,11 +354,11 @@ namespace Atlas.Content.Editor
                         "BodyParts3D4-" + expected.FJElementId;
                     serialized.ApplyModifiedPropertiesWithoutUndo();
 
-                    var material = new Material(
-                        Shader.Find("Universal Render Pipeline/Lit"));
-                    if (material.shader == null)
+                    var lit = Shader.Find("Universal Render Pipeline/Lit");
+                    if (lit == null || !lit.isSupported)
                         throw new InvalidOperationException(
-                            "URP Lit shader unavailable.");
+                            "URP Lit shader unavailable on this Unity target.");
+                    var material = new Material(lit);
                     var color = i == 0
                         ? new Color(0.82f, 0.28f, 0.25f)
                         : new Color(0.93f, 0.60f, 0.27f);
