@@ -53,8 +53,42 @@ namespace Atlas.Core
 
         public void Begin()
         {
+            Begin(null);
+        }
+
+        /// <summary>
+        /// Begin a deterministic practice set in the explicitly provided order.
+        /// Null means the complete catalog. No randomization, skipped IDs, or
+        /// hidden reordering: research sessions remain reproducible.
+        /// The subset is validated before replacing an active session.
+        /// </summary>
+        public void Begin(IEnumerable<string> targetIds)
+        {
+            var nextQuestions = new List<string>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            if (targetIds == null)
+            {
+                foreach (var entry in catalog.Entries)
+                    nextQuestions.Add(entry.Id);
+            }
+            else
+            {
+                foreach (var id in targetIds)
+                {
+                    if (!catalog.Contains(id))
+                        throw new ArgumentException(
+                            "Quiz references an unknown catalog ID.", nameof(targetIds));
+                    if (!seen.Add(id))
+                        throw new ArgumentException(
+                            "Quiz contains a duplicate target ID.", nameof(targetIds));
+                    nextQuestions.Add(id);
+                }
+            }
+            if (nextQuestions.Count == 0)
+                throw new ArgumentException("Quiz needs at least one target.", nameof(targetIds));
+
             questions.Clear();
-            foreach (var entry in catalog.Entries) questions.Add(entry.Id);
+            questions.AddRange(nextQuestions);
             answers.Clear();
             index = 0;
             CorrectCount = 0;
