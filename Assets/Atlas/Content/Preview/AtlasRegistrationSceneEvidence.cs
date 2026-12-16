@@ -79,6 +79,14 @@ namespace Atlas.Content.Preview
                 // the referenced evidence or authored right-side pose has drifted.
                 if (comparisonController != null) comparisonController.enabled = false;
                 if (clippingController != null) clippingController.enabled = false;
+                // Do not leave an invalid anatomical overlay visible. The
+                // ScreenSpaceOverlay Canvas remains visible with the error.
+                var viewer = comparisonController as AtlasVariationComparisonController;
+                if (viewer != null)
+                {
+                    if (viewer.LeftCamera != null) viewer.LeftCamera.enabled = false;
+                    if (viewer.RightCamera != null) viewer.RightCamera.enabled = false;
+                }
                 evidenceLabel.color = Color.red;
                 evidenceLabel.text = "СРАВНЕНИЕ ЗАБЛОКИРОВАНО: ошибка " +
                     "пространственной регистрации. Проверьте Editor Console.";
