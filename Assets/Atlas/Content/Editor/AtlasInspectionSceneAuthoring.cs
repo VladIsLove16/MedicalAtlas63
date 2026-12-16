@@ -99,7 +99,7 @@ namespace Atlas.Content.Editor
             line.positionCount = 2;
             line.widthMultiplier = 0.023f;
             line.numCapVertices = 5;
-            line.material = material;
+            line.sharedMaterial = material;
             line.enabled = false;
 
             var panel = RectObject("Inspection Canvas Panel", canvas.transform,
