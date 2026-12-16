@@ -1,0 +1,23 @@
+name: Watson RemoteControl transport smoke
+on:
+  push:
+    branches:
+      - feature/remote-control-library-server
+  pull_request:
+    paths:
+      - "Assets/Atlas/RemoteControl/**"
+      - "tests/WatsonTransportSmoke/**"
+      - ".github/workflows/remote-watson.yml"
+permissions:
+  contents: read
+jobs:
+  transport-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Restore and test the actual Watson adapter
+        run: dotnet run --project tests/WatsonTransportSmoke/WatsonTransportSmoke.csproj --configuration Release
