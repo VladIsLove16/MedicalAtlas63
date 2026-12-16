@@ -196,3 +196,23 @@
 4. Зафиксировать баги отдельными задачами; проверять повторно только неуспешные и затронутые регрессии.
 
 Все тесты пока **не запускать по запросу пользователя**.
+
+
+## 5. Единая интеграционная ветка — общий запуск (`integration/full-atlas-watson-acceptance`)
+
+**Сборка подготовлена из двух веток без изменения `main`:** анатомический стек `feature/research-performance-benchmarks` (`1a1cb06f4c15b2e5e51adf8a70dd293448ce03df`) и Watson RemoteControl `feature/remote-control-library-server` (`7135f7c297977f5d0360d8b5aa8e6715e395dc43`). Все **38 Watson-файлов совпали по Git blob SHA** с источником; общих изменённых путей не было. Это только проверка Git-дерева, **не тестирование**.
+
+| ID | Проверка | Статус |
+|---|---|---|
+| IN01 | Unity 6000.3.28f1: компиляция всего Atlas.Core/Stand/Content/Preview/Variation/Study/Inspection/Clipping/Research + RemoteControl без Watson DLL | ⏳ Отложено |
+| IN02 | Единовременный запуск `scripts/Run-OneShotUnityChecks.ps1` на ПК: полный EditMode Test Runner + NUnit XML и Unity log; результаты сохраняются в LocalTestResults | ⏳ Не выполнялся |
+| IN03 | По требованию проекта установить Watson 8.0.4 + транзитивные DLL и Standalone define, повторная компиляция и проверка разрешённых условий распространения | ⏳ Не выполнялось |
+| IN04 | Графические Play Mode сцены Synthetic Content → Variation → Study → Inspection → Clipping → Shared Clipping → Registered + Research Benchmark | ⏳ Не выполнялось |
+| IN05 | Проверить исходные Model/Prefab/Materials/ProjectSettings, случайные изменения редактора и стабильность всех `.meta`/assembly references | ⏳ Не выполнялось |
+| IN06 | В отдельном LAN-тесте проверить Watson/мDNS/PIN/HTTP ACK, сценарии и Android-приложение без изменений его кода | ⏳ Не выполнялось |
+| IN07 | В случае дефекта записать reproduction/branch+SHA/Console+Android log, исправить в изолированной ветке и повторить затронутую регрессию | ⏳ Не выполнялось |
+| IN08 | Реальные лицензированные модели сердца, независимая рецензия и подтверждение геометрии/единиц/вариаций; без них не утверждать учебный медицинский контент | ⏳ Отсутствуют исходные модели |
+| IN09 | Фактические Windows Standalone FPS/P95/Profiler замеры по утверждённому протоколу, CSV и анализ вариативности | ⏳ Не выполнялось |
+| IN10 | После окончания общей приёмки обзор PR #3–#9, #11–#13 и альтернативного PR #10 по источникам, решение о последовательном merge в main | ⏳ Не начиналось |
+
+**Рабочая инструкция с точным порядком:** `docs/INTEGRATION_ACCEPTANCE.md`. **Ни один пункт IN01–IN10 не пройден.**
