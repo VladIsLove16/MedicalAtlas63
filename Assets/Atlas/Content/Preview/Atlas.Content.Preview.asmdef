@@ -1,0 +1,6 @@
+{
+  "name": "Atlas.Content.Preview",
+  "rootNamespace": "Atlas.Content.Preview",
+  "references": ["Atlas.Content", "Atlas.Core", "Atlas.Stand", "Unity.InputSystem", "UnityEngine.UI"],
+  "autoReferenced": false
+}
