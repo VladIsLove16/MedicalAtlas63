@@ -202,7 +202,9 @@ namespace Atlas.Tests
         {
             var l = Left();
             var r = Right(Geometry("DICOM LPS"));
-            var mapping = Mapping(l, r);
+            // Mapping was authored for compatible study variants. Audit must
+            // independently reject a subsequently changed source graph.
+            var mapping = Mapping(Left(), Right());
             Assert.That(() => AtlasRegistrationAudit.Evaluate(
                 l, r, mapping, Identity(), Points(), 2d),
                 Throws.TypeOf<ArgumentException>());
@@ -212,7 +214,9 @@ namespace Atlas.Tests
         {
             var l = Left();
             var r = Right(Geometry(scale: .002d));
-            var mapping = Mapping(l, r);
+            // Mapping was authored for compatible study variants. Audit must
+            // independently reject a subsequently changed source graph.
+            var mapping = Mapping(Left(), Right());
             Assert.That(() => AtlasRegistrationAudit.Evaluate(
                 l, r, mapping, Identity(), Points(), 2d),
                 Throws.TypeOf<ArgumentException>());
