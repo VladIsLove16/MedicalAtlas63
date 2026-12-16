@@ -45,6 +45,32 @@ namespace Atlas.Content.Preview
         private float yaw;
         private float pitch = 15f;
         private float distance = 7f;
+        private bool researchBlindMode;
+        private bool researchHasFreshSelection;
+
+        /// <summary>
+        /// Opt-in task UI mode. Suppresses comparison classification, notes,
+        /// navigation to authored answers and any pre-selected highlight.
+        /// Default Comparison scenes are unaffected.
+        /// </summary>
+        public bool ResearchBlindMode => researchBlindMode;
+        public bool HasFreshResearchSelection =>
+            researchBlindMode && researchHasFreshSelection;
+
+        public void SetResearchBlindMode(bool value)
+        {
+            researchBlindMode = value;
+            differencesOnly = false;
+            isolated = false;
+            researchHasFreshSelection = false;
+            if (comparison != null) Refresh();
+        }
+
+        public void ResetResearchSelection()
+        {
+            researchHasFreshSelection = false;
+            if (comparison != null) Refresh();
+        }
 
         public AtlasVariationStudyAsset Study => study;
         public IReadOnlyList<AtlasStandObject> LeftInstances => leftModels;
@@ -203,6 +229,7 @@ namespace Atlas.Content.Preview
             {
                 if (!ReferenceEquals(comparison.Mappings[i], map)) continue;
                 selectedIndex = i;
+                if (researchBlindMode) researchHasFreshSelection = true;
                 isolated = false;
                 Refresh();
                 return true;
@@ -232,7 +259,8 @@ namespace Atlas.Content.Preview
 
         private void Step(int offset)
         {
-            if (comparison == null || comparison.Mappings.Count == 0) return;
+            if (researchBlindMode || comparison == null ||
+                comparison.Mappings.Count == 0) return;
             int attempts = 0;
             do
             {
@@ -247,6 +275,7 @@ namespace Atlas.Content.Preview
 
         private void ToggleDifferences()
         {
+            if (researchBlindMode) return;
             differencesOnly = !differencesOnly;
             if (differencesOnly && comparison.Differences().Count > 0 &&
                 !SelectedMapping.IsDifference) Step(1);
@@ -255,12 +284,14 @@ namespace Atlas.Content.Preview
 
         private void ToggleIsolation()
         {
+            if (researchBlindMode) return;
             isolated = !isolated;
             Refresh();
         }
 
         private void ResetView()
         {
+            if (researchBlindMode) return;
             differencesOnly = false;
             isolated = false;
             selectedIndex = 0;
@@ -279,27 +310,40 @@ namespace Atlas.Content.Preview
             {
                 bool show = (!differencesOnly || mapping.IsDifference) &&
                     (!isolated || ReferenceEquals(mapping, selected));
-                ApplyState(left, mapping.LeftId, show, ReferenceEquals(mapping, selected));
-                ApplyState(right, mapping.RightId, show, ReferenceEquals(mapping, selected));
+                bool highlight = ReferenceEquals(mapping, selected) &&
+                    (!researchBlindMode || researchHasFreshSelection);
+                ApplyState(left, mapping.LeftId, show, highlight);
+                ApplyState(right, mapping.RightId, show, highlight);
             }
             string safety = study.IsSynthetic
                 ? "SYNTHETIC DEMO — NOT ANATOMICAL CONTENT"
                 : "DRAFT CONTENT — EXPERT REVIEW IS REQUIRED";
             if (leftLabel != null) leftLabel.text = study.LeftTitle;
             if (rightLabel != null) rightLabel.text = study.RightTitle;
+            if (previous != null) previous.interactable = !researchBlindMode;
+            if (next != null) next.interactable = !researchBlindMode;
+            if (differences != null) differences.interactable = !researchBlindMode;
+            if (isolate != null) isolate.interactable = !researchBlindMode;
+            if (reset != null) reset.interactable = !researchBlindMode;
             if (details != null)
-                details.text = safety + "\n" +
-                    (selectedIndex + 1) + "/" + comparison.Mappings.Count + "  " +
-                    selected.Kind + "\nLEFT: " +
-                    (selected.LeftId.Length > 0 ? selected.LeftId : "absent") +
-                    "      RIGHT: " +
-                    (selected.RightId.Length > 0 ? selected.RightId : "absent") +
-                    "\n" + selected.Note;
+                details.text = researchBlindMode
+                    ? safety + "\nИсследовательское задание: выберите объект " +
+                      "непосредственно в 3D. Скрыты классификация и авторские заметки."
+                    : safety + "\n" +
+                      (selectedIndex + 1) + "/" + comparison.Mappings.Count + "  " +
+                      selected.Kind + "\nLEFT: " +
+                      (selected.LeftId.Length > 0 ? selected.LeftId : "absent") +
+                      "      RIGHT: " +
+                      (selected.RightId.Length > 0 ? selected.RightId : "absent") +
+                      "\n" + selected.Note;
             if (controls != null)
-                controls.text = "Left click: select | Right drag: orbit both | Wheel: zoom both" +
-                    "\nDifferences: " + (differencesOnly ? "ON" : "OFF") +
-                    " | Isolate: " + (isolated ? "ON" : "OFF") +
-                    " | No automatic diagnosis or mesh registration";
+                controls.text = researchBlindMode
+                    ? "Исследование: выбор кликом по 3D | Поворот и масштаб доступны" +
+                      "\nОтличия и авторские аннотации скрыты до окончания серии."
+                    : "Left click: select | Right drag: orbit both | Wheel: zoom both" +
+                      "\nDifferences: " + (differencesOnly ? "ON" : "OFF") +
+                      " | Isolate: " + (isolated ? "ON" : "OFF") +
+                      " | No automatic diagnosis or mesh registration";
         }
 
         private static void ApplyState(Dictionary<string, AtlasStandObject> bindings,
