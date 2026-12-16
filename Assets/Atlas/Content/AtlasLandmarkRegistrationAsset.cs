@@ -97,10 +97,6 @@ namespace Atlas.Content
 
         private static AtlasRegistrationAssessment Invalid(
             string code, string message) =>
-            new AtlasRegistrationAssessment(new AtlasContentReport(new[]
-            {
-                new AtlasContentIssue(AtlasContentSeverity.Error, code,
-                    "", message)
-            }), 0, 0, double.NaN, double.NaN, double.NaN);
+            AtlasRegistrationAssessment.Failure(code, message);
     }
 }
