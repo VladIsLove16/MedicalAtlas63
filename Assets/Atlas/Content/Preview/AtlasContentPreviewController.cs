@@ -48,6 +48,11 @@ namespace Atlas.Content.Preview
         /// </summary>
         public bool AllowPointerSelection { get; set; } = true;
         public Func<string, bool> ExtraVisibilityFilter { get; set; }
+        /// <summary>
+        /// Optional world-hit filter for material-clipped views. The default
+        /// one-hit selection remains unchanged in all other preview scenes.
+        /// </summary>
+        public Func<Vector3, bool> ExtraHitPointFilter { get; set; }
         public event Action ViewRefreshed;
 
         public void RefreshExtraVisibility() { Refresh(); }
@@ -149,10 +154,32 @@ namespace Atlas.Content.Preview
                 (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()))
             {
                 var ray = previewCamera.ScreenPointToRay(mouse.position.ReadValue());
-                if (Physics.Raycast(ray, out var hit))
+                if (ExtraHitPointFilter == null)
                 {
-                    var model = hit.collider.GetComponentInParent<AtlasStandObject>();
-                    if (model != null) workspace.Select(model.StructureId);
+                    if (Physics.Raycast(ray, out var hit))
+                    {
+                        var model = hit.collider.GetComponentInParent<AtlasStandObject>();
+                        if (model != null) workspace.Select(model.StructureId);
+                    }
+                }
+                else
+                {
+                    // Material clipping does not modify Physics Colliders.
+                    // Ignore known clipped-away hit points rather than
+                    // selecting an invisible structure. RaycastAll order is
+                    // undefined, so sort nearest-first.
+                    var hits = Physics.RaycastAll(ray);
+                    Array.Sort(hits, (first, second) =>
+                        first.distance.CompareTo(second.distance));
+                    foreach (var hit in hits)
+                    {
+                        var model = hit.collider.GetComponentInParent<AtlasStandObject>();
+                        if (model == null || !model.gameObject.activeInHierarchy ||
+                            !workspace.Catalog.Contains(model.StructureId) ||
+                            !ExtraHitPointFilter(hit.point)) continue;
+                        workspace.Select(model.StructureId);
+                        break;
+                    }
                 }
             }
         }
