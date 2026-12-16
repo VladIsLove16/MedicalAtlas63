@@ -3,8 +3,11 @@
   "rootNamespace": "Atlas.Content.Editor",
   "references": [
     "Atlas.Content",
+    "Atlas.Content.Preview",
     "Atlas.Core",
-    "Atlas.Stand"
+    "Atlas.Stand",
+    "Unity.InputSystem",
+    "UnityEngine.UI"
   ],
   "includePlatforms": [
     "Editor"
