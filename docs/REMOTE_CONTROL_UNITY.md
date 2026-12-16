@@ -1,120 +1,63 @@
-# Medical Atlas Control — Unity LAN integration (contract v1.1)
+# Medical Atlas Control — Watson Webserver transport, v1.1
 
-**Date:** 2026-12-15. **Status:** HTTP transport hardening committed; new build **not yet verified in Unity**. User reported successful Android mDNS discovery, PIN pairing, and catalog access on previous build; Start/POST intermittently failed and a no-PIN curl POST returned 401 followed by TCP reset.
+**Date:** 2026-12-16. **Status:** source changes committed, **Unity compilation and Android integration NOT YET TESTED**. This branch is a replacement experiment, not yet approved for merging.
 
-## Authority and change scope
+- Unity repository: `VladIsLove16/MedicalAtlas63`
+- New branch: `feature/remote-control-library-server` (forked from `f2780b1`)
+- Old independent TCP/HTTP server preserved as-is in `feature/remote-control-v1.1` (do NOT delete this branch).
+- Server dependency: **Watson** NuGet **8.0.4**, netstandard2.1, with NuGet transitive dependencies. Pinned to the December 12, 2026 stable patch, rather than automatically taking an untested newer major/minor.
+- Contract: `MedicalAtlasControl/develop/docs/UNITY_INTEGRATION.md` **v1.1**; JSON `protocolVersion = 1` remains.
 
-- Contract: [MedicalAtlasControl/develop/docs/UNITY_INTEGRATION.md](https://github.com/VladIsLove16/MedicalAtlasControl/blob/develop/docs/UNITY_INTEGRATION.md), SHA `515a4790de4f96eac47898441c406942df5999e5`.
-- Current Unity project: `VladIsLove16/MedicalAtlas63`, branch `feature/remote-control-v1.1` based on `main`, Unity **6000.3.28f1**.
-- This module was migrated from the separate technical source `Medical-Atlas/feature/medical-atlas-control-unity`. There are **no changes** to atlas Core, anatomy content, old scenes/prefabs, package manifest, ProjectSettings or the Android application.
+## What changed (scope)
 
-**v1.1 changes ONLY the endpoint access policy.** JSON `protocolVersion` stays **1**; payloads, enum, ACK and state machine are unchanged.
+`Assets/Atlas/RemoteControl/Runtime/AtlasLocalHttpServer.cs` was replaced with a small **Watson Webserver adapter**. It delegates HTTP header parsing, framing, Expect/100-continue, socket lifetime and HTTP responses to Watson; it no longer instantiates `TcpListener`, reads socket bytes, or calculates HTTP Content-Length itself.
 
-| Method | PIN | Behavior |
+**Unchanged:** Unity-free `RemoteRoomSession`, state machine, 256-entry ACK deduplication, event names, PIN generator and PIN failure limiter, main-thread command queue, Canvas debug UI, existing custom mDNS `_medicalatlas._tcp.local.`. Anatomy assets, scenes and packages are untouched.
+
+Watson integration is **optional until imported**: without the DLLs, the project C# source should still compile, but entering Play Mode gives a message telling you to install Watson. `ATLAS_WATSON_ENABLED` is set automatically only after successful NuGet restore.
+
+### Wire contract preserved
+
+| HTTP API | PIN | Behavior |
 |---|---|---|
-| `GET /api/v1/scenarios` | **No PIN** | Read-only synthetic catalog; ignores `X-Atlas-Code` even if incorrect |
-| `GET /api/v1/status` | **PIN required** | Returns room state and active scenario after pairing |
-| `POST /api/v1/commands` | **PIN required** | ACK only after Unity main-thread state change |
+| `GET /api/v1/scenarios` | Not required; even an incorrect header is ignored | Only synthetic catalog and `roomId` |
+| `GET /api/v1/status` | Required | Status, `roomId`, active scenario |
+| `POST /api/v1/commands` | Required | Original `ScenarioEvent`, requestId; ACK after Unity Update accepts |
 
-Missing/wrong PIN on protected endpoints -> 401; after five failed attempts / minute / IP -> 429. Anonymous catalog requests are not rate-limited as failed PIN attempts. Android WorkManager can refresh this public catalog after Android process termination without persisting the PIN.
+Missing/bad PIN returns JSON 401, sixth failed attempt/minute/IP is rate-limited with 429 according to existing Core. Valid requests receive JSON 200, state errors 400/404/409/503. Body is limited to 16 KiB, UTF-8. **Note:** Watson may return a framework-level HTTP 413 for a request rejected by its pre-read 16 KiB limit; this is a difference from the application's 400 `invalid_body` for JSON that reaches the route. Validate this edge case in Unity before calling protocol conformance complete.
 
-## Module layout
+Android needs **no source changes**: it sends standard HTTP/1.1, JSON, PIN header and reads Content-Length. Its 4s connect / 5s read timeout is respected by the Unity ACK budget (3.4s + at most 0.25s on the server after body reception). No automatic POST retry.
 
-| Location | Role |
-|---|---|
-| `Assets/Atlas/RemoteControl/Core/RemoteProtocol.cs` | Unity-free DTO, strict request JSON, v1.1 endpoint policy, three synthetic scenarios, room transitions, cache of 256 successful ACKs, PIN failure limiter |
-| `Runtime/AtlasLocalHttpServer.cs` | HTTP/1.1 on selected private IPv4 LAN, port 8080 by default, UTF-8/JSON, 16 KiB POST limit, background I/O |
-| `Runtime/AtlasMdnsAdvertiser.cs` | DNS-SD/mDNS `_medicalatlas._tcp.local.` over UDP 5353; no PIN in TXT; initial announcement and TTL=0 goodbye |
-| `Runtime/AtlasRemoteControlHost.cs` | opt-in Unity MonoBehaviour; requests processed by Update() on the main thread; code, state, last event, count, 8-entry journal, teardown |
-| `Editor/AtlasRemotePanelAuthoring.cs` | Unity Editor menu creates an editable **serialized Canvas/uGUI** overlay |
-| `Tests/EditMode/RemoteRoomSessionTests.cs` | **26 Core protocol test cases**: v1.1 public catalog, PIN, state transitions, idempotency | 
-| `Tests/EditMode/RemoteHttpTransportTests.cs` | **5 real loopback TCP test cases**: early 401 with POST body, `100 Continue`, framing, access policy, PIN-safe diagnostics |
+### One-time installation in Unity Editor (Windows)
 
-Demo scenarios `cardiac`, `orientation`, `variation` have synthetic descriptions only. **No anatomy, surgical complications, patient data or models are changed.**
+1. Save current local changes in `MedicalAtlas63`, close Unity, use GitHub Desktop to **Fetch origin**, and check out **`feature/remote-control-library-server`**. Do not select or merge the old RemoteControl branch.
+2. Open the project with **Unity 6000.3.28f1**. The project compiles with a placeholder HTTP adapter before Watson is installed.
+3. Choose Unity menu **Tools → Medical Atlas → Remote Control → Install Watson Webserver 8.0.4**. The Editor downloads the official NuGet CLI from `dist.nuget.org`, restores `Watson 8.0.4` and transitive dependencies from `api.nuget.org` into `Library/AtlasWatsonNuGet`, and copies only compatible managed DLLs into `Assets/Plugins/MedicalAtlasWatson`. It enables `ATLAS_WATSON_ENABLED` for the Standalone target and recompiles.
+4. **Inspect Console.** If the installer reports assembly conflicts or Unity compiler errors, do not assume compatibility. Do not use any third-party DLLs outside the official NuGet source. Review each NuGet package's license before distributing a build. The generated `Assets/Plugins/MedicalAtlasWatson/WATSON_PACKAGES.md` is a local dependency inventory.
+5. The `Assets/Plugins/MedicalAtlasWatson` managed DLLs are generated **locally by the menu** and are **not included in this Git commit**. For a reproducible build later, commit the confirmed compatible DLLs **with `.meta` files and license notices**, or replace the installer with an approved embedded UPM package after validation.
+6. Make a **copy** of `Assets/Atlas/Scenes/DemoStand.unity`, open it, then use **Tools → Medical Atlas → Remote Control → Create Debug Panel in Open Scene** and save the copy. Existing scenes are never edited.
+7. Enter Play Mode; the Canvas should show an IPv4 and PIN. If the scene fails to start the HTTP listener, check `[AtlasRemote]` logs, Unity Console and package imports before testing Android.
 
-## Install directly into the actual Unity project
+**No PowerShell installer or special Git shell command is needed.** The NuGet download is a one-time Editor menu action; Internet access is needed for it.
 
-**No custom installer, no extra clone and no copies from Medical-Atlas required.**
+### Tests and acceptance
 
-1. Save or commit local changes in `D:\Projects\Unity\MedicalAtlas63` and close Unity Editor.
-2. Open **GitHub Desktop**, choose local repository `MedicalAtlas63`, click **Fetch origin**, then select remote branch **`feature/remote-control-v1.1`**. Local `main` remains unchanged.
-3. Equivalent optional Git CLI:
+**Unity EditMode:** run `RemoteRoomSessionTests` (26 cases) and, **after installing Watson**, `RemoteHttpTransportTests` (6 tests). The latter exercise real loopback sockets: early 401 with a POST body, unauthorized Expect POST, authorized Expect 100-continue, public catalog vs PIN routes, repeated complete GET/POST responses, and sanitized diagnostics. These tests are written but **not run by this chat**.
 
-```powershell
-cd "D:\Projects\Unity\MedicalAtlas63"
-git fetch origin
-git switch --track origin/feature/remote-control-v1.1
-```
+The optional script `scripts/Verify-RemoteControl.ps1` requires 26 Core + 6 TCP cases after Watson installation. The existing `scripts/Test-RemoteHttp.ps1` remains available for an independent smoke test while Unity is in Play Mode. Neither is needed for normal use.
 
-If the branch already exists locally, use `git switch feature/remote-control-v1.1`. Unity automatically imports the files from the checked-out branch. Do not run any old `Install-RemoteControl.ps1`.
+**Android acceptance:** on the **existing APK**, in the same trusted private LAN:
+1. Discover the Unity room automatically through mDNS, select it; anonymous catalog GET 200.
+2. Verify status/commands without code produce 401; correct PIN allows status GET.
+3. Send Start → Arrhythmia → Pause → Resume → Stop. Expect **five newly accepted commands**, matching ACK requestId, no Android transport error.
+4. Duplicate requestId has no side effect; incorrect state returns 409. Verify Unity Editor focus loss and Play Mode shutdown/restart.
+5. Check WorkManager catalog update with Android app process ended. Confirm roomId changes after Unity restart.
 
-4. Open project with **Unity 6000.3.28f1**. Confirm that there are no C# compiler errors.
-5. In Project window duplicate **`Assets/Atlas/Scenes/DemoStand.unity`** (Ctrl+D), open the copy.
-6. In Unity choose **Tools → Medical Atlas → Remote Control → Create Debug Panel in Open Scene**. This creates a separate **Medical Atlas Control (LAN Demo)** GameObject with a Canvas panel, pairing code, state, last event, command counter and a regenerate-code button. **Save the copied scene**.
-7. In Inspector select `AtlasRemoteControlHost`; set `roomName` (unique on LAN), `httpPort` (8080 default), and optionally `localIPv4Override` if multiple adapters.
-8. Press **Play**. The Unity panel will display the computer IPv4/port and new six-digit PIN. Phone and PC must share a **trusted private Wi-Fi/LAN**, with multicast allowed. Permit Unity only on **Private** Windows Firewall networks; TCP 8080 and mDNS UDP 5353. Never forward the port to the internet.
-9. In Android **Medical Atlas Control**, locate room via mDNS, select, enter PIN, send **Start → Arrhythmia → Pause → Resume → Stop**. The Unity counter should show **5 newly accepted** commands. The public catalog must also refresh through Android WorkManager without PIN. Restarted Unity creates a **new roomId and PIN**.
-10. Stop Play Mode. Verify that TCP port releases and Android discovery no longer shows the room.
+**Do not merge until Unity compilation, socket tests and Android integration pass.** An HTTP 200 in Unity logs is not proof of complete response delivery; Android must successfully read/parse its JSON body.
 
-If the mDNS name is not discovered, check firewall, multicast and Wi-Fi client isolation. A manual IPv4 connection can diagnose HTTP but is **not** proof that automatic discovery works.
+## Limitations and security
 
-## Verification: reported vs pending
-
-**Source work:** reviewed current contract, Android `AtlasApi.kt` and `CatalogSyncWorker.kt`; implemented anonymous GET scenarios in HTTP auth dispatch, added 3 NUnit access-policy tests and an optional v1.1 HTTP smoke script. Included original remote Core/Runtime/Editor files and Unity `.meta` GUIDs in the MAIN project repo.
-
-**Not executed after this fix:** compilation in Unity 6000.3, the 31 EditMode test cases (26 Core + 5 real TCP), actual Windows HTTP POST/mDNS, Android commands, WorkManager after Android process termination, shutdown/restart. These require local access to Unity and the phone. Do not call these checks passed until logs exist.
-
-Run optional tests with Unity Editor **closed**:
-
-```powershell
-cd "D:\Projects\Unity\MedicalAtlas63"
-powershell -ExecutionPolicy Bypass -File ".\scripts\Verify-RemoteControl.ps1" -ProjectPath "D:\Projects\Unity\MedicalAtlas63" -UnityExe "D:\UnityHub\6000.3.28f1\Editor\Unity.exe"
-```
-
-The verification script requires at least **26 Core + 5 TCP passing** cases and zero skipped/failed cases; logs and NUnit XML are saved in `work\verification`.
-
-For optional independent HTTP smoke test **while Play Mode is running**:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File ".\scripts\Test-RemoteHttp.ps1" -ServerIPv4 192.168.1.25 -Port 8080
-```
-
-Use the actual IP shown in Unity. It checks catalog without PIN, 401 on protected endpoints, bad PIN, Start/ACK, duplicate requestId and Stop. **Normal operation requires neither PowerShell script**; use Unity and Android UI.
-
-## Known limitations
-
-- Debug LAN HTTP is unencrypted; six-digit PIN is not production authentication. Isolated trusted teaching network only, no patient data. Production requires secure transport and strong identity/access control.
-- IPv4 mDNS is a minimal, single-adapter responder without full Bonjour name conflict handling, IPv6 or sleep/wake recovery. On Windows UDP 5353 may be blocked by firewall or another responder. Errors must not be hidden behind manual IP mode.
-- This branch introduces an isolated remote module only, not the later anatomy-content pipeline from the old experimental repository. Keep these integration paths separate until independently reviewed.
-
-## HTTP transport repair for integration testing — 2026-12-15
-
-**Observed in previous build (user report):** Android discovered room via mDNS, authorized and loaded catalog; some Start requests failed with accepted count 0. A body-bearing curl POST without code received `HTTP 401` followed by `curl: (56) Recv failure: Connection was reset`; the original PowerShell smoke script failed too. This strongly suggests unread request bytes were discarded on TCP close. It does **not** by itself prove a successful authorized POST.
-
-**Changes made:**
-
-1. **Early 401/400 with POST body:** the reply (headers, correct UTF-8 byte Content-Length and JSON) is written and flushed; the server half-closes **send** using `Socket.Shutdown(SocketShutdown.Send)` so the final bytes precede FIN, then drains already-in-flight inbound bytes to a bounded 24 KiB / 900 ms budget before full close. This avoids the common Windows RST from closing a socket with an unread small POST body. It does not promise a clean response to arbitrarily huge or slow hostile uploads.
-2. **Expect: 100-continue:** valid, paired POST /commands with valid Content-Length and JSON media type receives `HTTP/1.1 100 Continue` *before* uploading the request body; unauthorized or malformed POST receives its final error with **no** interim 100. Unsupported expectations get JSON 400.
-3. **Focus loss:** `AtlasRemoteControlHost` enables `Application.runInBackground` while active and restores the former value when disabled. This keeps `Update()` executing when Unity loses focus to Android Studio, a terminal, or screen mirroring. Explicit Editor Pause still suspends the main thread.
-4. **Timeouts:** Android `AtlasApi.kt` currently uses 4s connect / 5s read. Unity queued-command waiting was **8s plus 2s**, causing Android to time out first. It is now **3.5s plus at most 0.3s** for a claimed command. If the command is still queued, it is canceled and returns 503; if already claimed but not completed, outcome is uncertain — Android must reread status and must not automatically repeat POST. Request body read and socket send timeouts are 4s each.
-5. **Sanitized HTTP diagnostics:** the background TCP worker emits endpoint, status, processing stage, elapsed milliseconds, exception **type**, and `interim=100` through a bounded queue. `Update()` writes `[AtlasRemote]` entries to Unity Console. **No PIN, raw HTTP headers, body, requestId, patient data or stack trace** is included in these messages.
-
-**Preserved unchanged:** public `GET scenarios`, protected `GET status` and `POST commands`, `protocolVersion:1`, mDNS type, pairing policy and limit, command state machine, ACK/cache semantics, anatomy and atlas architecture.
-
-### Acceptance checklist after synchronizing this branch
-
-- [ ] With Play Mode running and Unity unfocused, Android sends Start. Expect HTTP 200 / `accepted:true`, Canvas count **1**; inspect `[AtlasRemote] HTTP POST commands status=200` and duration.
-- [ ] Android command series Start → Arrhythmia → Pause → Resume → Stop shows count **5** and no network error.
-- [ ] `scripts/Test-RemoteHttp.ps1` completes without a TCP reset. It first exercises **unauthorized body-bearing POST** and requires a well-formed 401 response, then tests authenticated commands.
-- [ ] With `curl.exe -v`, a POST of a small JSON body **without** `X-Atlas-Code` returns 401 JSON and closes normally (no `curl: (56)`). Use synthetic data only.
-- [ ] In Unity Test Runner run the remote EditMode suite: **26 protocol cases + 5 loopback TCP cases** (including 100 Continue, early 401 body drain, UTF-8 Content-Length and safe diagnostics).
-- [ ] Test mDNS discovery, public catalog, 401/429, disconnect, pairing-code rotation and stopping Play Mode. No change to v1.1 access policy should be needed.
-- [ ] Verify on the actual Unity/Android build. These checks are **not claimed as already passed** by the code commit.
-
-### How to get the repair
-
-In the existing local `D:\Projects\Unity\MedicalAtlas63` checkout, **save any local scene/code changes first**, close Unity, then use GitHub Desktop → **Fetch origin** → **Pull origin** while on `feature/remote-control-v1.1`. Reopen the project in Unity 6000.3.28f1. No extra installer, old repository, or special shell is required. If editing a local scene, keep it under version control in your own commit.
-
-## Follow-up transport repair (coursework stabilization)
-
-Android 1.0.2 logs show intermittent `ProtocolException` during response body reading after HTTP 200 on both GET scenarios and POST commands. Unity logs report 200; this does not prove complete delivery. For the existing teaching demo only, send header and UTF-8 body as one byte buffer, log bodyBytes and writtenBytes (local stream write, not peer ACK), and allow up to 350 ms for the peer to close before sending FIN, within the existing 900 ms total drain budget. Added one repeated GET/POST loopback regression case (26 Core + 6 TCP cases in source). No wire format, PIN, command, or anatomy changes. Root cause not proven; compilation and tests pending. If device failures persist, prefer migration to a maintained server library instead of further custom transport work. Preserve this branch and tag the actual coursework-tested revision before starting the migration on a separate branch.
+- Isolated classroom LAN only: HTTP cleartext and six-digit PIN are not secure authentication on an untrusted network. No patient data, no port forwarding.
+- The existing mDNS advertiser still uses custom UDP/DNS-SD logic. This migration changes **only HTTP** to avoid mixing two unrelated, risky changes.
+- Unlike the old handcrafted server, Watson/its transitive dependencies introduce new DLLs and a licensing/update obligation. Judge the migration by actual Unity+Android tests, not by source code alone.
+- Windows Editor and Windows Standalone are the initial target. Other Unity build targets need their own dependency/build validation.
