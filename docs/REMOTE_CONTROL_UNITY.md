@@ -42,6 +42,8 @@ Android needs **no source changes**: it sends standard HTTP/1.1, JSON, PIN heade
 
 ### Tests and acceptance
 
+**Independent .NET smoke (does NOT require Unity):** `tests/WatsonTransportSmoke` compiles the **same transport and protocol source files** against the pinned Watson 8.0.4 NuGet package, then exercises GET/POST/401/409/ACK/Expect/response JSON over loopback. GitHub Actions workflow `.github/workflows/remote-watson.yml` is configured to run it on pushes to this branch. A workflow file existing in Git is **not proof** that it ran successfully; inspect Actions status.
+
 **Unity EditMode:** run `RemoteRoomSessionTests` (26 cases) and, **after installing Watson**, `RemoteHttpTransportTests` (6 tests). The latter exercise real loopback sockets: early 401 with a POST body, unauthorized Expect POST, authorized Expect 100-continue, public catalog vs PIN routes, repeated complete GET/POST responses, and sanitized diagnostics. These tests are written but **not run by this chat**.
 
 The optional script `scripts/Verify-RemoteControl.ps1` requires 26 Core + 6 TCP cases after Watson installation. The existing `scripts/Test-RemoteHttp.ps1` remains available for an independent smoke test while Unity is in Play Mode. Neither is needed for normal use.
