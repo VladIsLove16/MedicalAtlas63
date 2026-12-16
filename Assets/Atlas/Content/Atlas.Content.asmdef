@@ -1,0 +1,6 @@
+{
+  "name": "Atlas.Content",
+  "rootNamespace": "Atlas.Content",
+  "references": ["Atlas.Core"],
+  "autoReferenced": false
+}

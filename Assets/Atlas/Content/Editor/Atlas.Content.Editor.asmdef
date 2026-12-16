@@ -1,0 +1,16 @@
+{
+  "name": "Atlas.Content.Editor",
+  "rootNamespace": "Atlas.Content.Editor",
+  "references": [
+    "Atlas.Content",
+    "Atlas.Content.Preview",
+    "Atlas.Core",
+    "Atlas.Stand",
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false
+}
