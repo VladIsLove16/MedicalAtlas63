@@ -91,7 +91,7 @@ function Invoke-UnitySuite([string] $Platform, [string] $Directory) {
         }
     }
 
-    if ($code -ne 0 -or $result.failed -gt 0 -or
+    if ($code -ne 0 -or $result.failed -gt 0 -or $result.skipped -gt 0 -or
         $result.outcome -notin @('Passed', 'PassedWithWarnings')) {
         $result.outcome = 'FAILED_OR_INCOMPLETE'
     }
