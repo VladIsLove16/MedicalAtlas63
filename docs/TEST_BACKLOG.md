@@ -122,6 +122,28 @@
 
 **Разработан только путь импорта и исходники валидации. Модели сердца НЕ загружены и не утверждены, все M01–M13 остаются отложенными.**
 
+## 1Е. Жёсткая регистрация вариантов по контрольным точкам (`feature/anatomy-landmark-registration`)
+
+| ID | Проверка | Статус |
+|---|---|---|
+| Rg01 | Unity 6000.3.28f1: компиляция `Atlas.Core`, `Atlas.Content`, `Atlas.Content.Preview`, `Atlas.Content.Editor`; корректная сериализация Quaternion/Vector3 в ScriptableObject | ⏳ Отложено |
+| Rg02 | EditMode: **24 `[Test]` + 8 параметризованных `[TestCase]`** в `AtlasLandmarkRegistrationTests.cs`: единичный кватернион, поворот/сдвиг, RMS, holdout, ограничение, NaN, degeneracy | ⏳ Отложено |
+| Rg03 | Проверить `AtlasLandmarkRegistration.Assess` на данных с неверным scale/world frame/region/mapping; запрет регистрировать несовместимые пакеты | ⏳ Отложено |
+| Rg04 | Контрольные точки: >=3 неколлинеарные + >=1 действительно независимая holdout, совпадение ID mapped structures, пояснение человеческого выбора и проверка независимости вне кода | ⏳ Отложено |
+| Rg05 | Создать синтетический VariationStudy → Comparison → SynchronizedClipping → **Create Synthetic Registration Draft From Selected Study**; пример должен получить 0 мм RMS, но не заявлять медточность | ⏳ Отложено |
+| Rg06 | **Validate Selected Landmark Registration**: показать RMS контрольных и независимых точек и отказ при превышении **авторского** порога (не клинической нормы) | ⏳ Отложено |
+| Rg07 | **Create Registered Comparison Scene From Selected Registration**: новая сцена `-RegisteredClipping.unity`, сохранённые ссылки на модели/Canvas/2 Camera и provenance asset; исходные сцены не затронуты | ⏳ Отложено |
+| Rg08 | Проверить вручную геометрию: rightGroup должен получить один жёсткий R+t, world scale ==1, исходные Mesh/Prefab/Materials/source не изменены | ⏳ Отложено |
+| Rg09 | Play Mode: две камеры, общий shader clipping plane, изоляция, выбор структур, одинаковый мировой кадр после выравнивания, читаемая подпись о техническом характере RMS | ⏳ Отложено |
+| Rg10 | Изменить RegistrationAsset после сохранения сцены — должен сработать `AtlasRegistrationSceneEvidence` и отключить сравнение/секущий контроллер вместо старой неверной позы | ⏳ Отложено |
+| Rg11 | Негативные случаи: нет исходной SyncClipping-сцены, плохие материалы, неверные ссылки, недопустимое смещение/поворот, повторное создание — отсутствие перезаписи | ⏳ Отложено |
+| Rg12 | После исключения в Editor скрипте частично созданная `-RegisteredClipping.unity` должна быть удалена; сохранившиеся исходные scenes/prefab/meta остаются неизменными | ⏳ Отложено |
+| Rg13 | Независимые контрольные точки и реальные медицинские модели: экспертная оценка ошибок, релевантности homologous landmarks, масштабных эталонов; числовая RMS **не доказывает** анатомическую идентичность | ⏳ Требуются реальные модели и специалист |
+| Rg14 | Проверка регрессии всех ранее созданных инструментов Content/Variation/Study/Inspection/SingleClip/DualClip, затем Watson v1.1 + Android без изменения HTTP/JSON | ⏳ Отложено |
+| Rg15 | Исследовательский протокол: документировать авторское преобразование, выбор точек, отложенные точки, метрические погрешности и возможное смещение из-за различной морфологии; отдельное утверждение методики | ⏳ Требуется протокол исследования |
+
+**Текущий алгоритм НЕ вычисляет преобразование по точкам автоматически**: оператор задаёт исходные right→left поворот и смещение, а программа проверяет residual. Это техническая проверка жёсткого соответствия, не клиническая регистрация. Все Rg01–Rg15 отложены.
+
 ## 2. HTTP/Android: не потерять прежние задачи
 
 | ID | Проверка | Ветка / источник | Статус |
@@ -148,7 +170,7 @@
 
 ## 4. Протокол будущего общего прогона
 
-1. Сначала сохранить текущие локальные изменения, затем собрать отдельную **интеграционную ветку** из PR #3, variation-ветки, `feature/study-workflow-mvp`, `feature/anatomy-inspection-tools`, `feature/anatomy-clipping-planes`, `feature/variation-synchronized-clipping`, `feature/cardiovascular-content-intake` и PR #4 с review.
+1. Сначала сохранить текущие локальные изменения, затем собрать отдельную **интеграционную ветку** из PR #3, variation-ветки, `feature/study-workflow-mvp`, `feature/anatomy-inspection-tools`, `feature/anatomy-clipping-planes`, `feature/variation-synchronized-clipping`, `feature/cardiovascular-content-intake`, `feature/anatomy-landmark-registration` и PR #4 с review.
 2. Запустить Unity Editor compilation + EditMode, потом Play Mode + создание сцен, затем Android/LAN, в конце исследовательские проверки.
 3. Открыть журнал ошибок, собрать NUnit XML, Android Logcat (без PIN), итоги по каждому ID; **не менять статус на Passed только по наличию исходников**.
 4. Зафиксировать баги отдельными задачами; проверять повторно только неуспешные и затронутые регрессии.
